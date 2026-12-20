@@ -1,5 +1,9 @@
 # open-p301201
 
+<p align="center">
+  <img src="docs/product.png" alt="P301201 treat-tossing pet camera" width="320" />
+</p>
+
 Local open-source firmware for `P301201` treat-tossing pet cameras (manufactured by Shenzhen Aoni and sold under several white-label brands). It runs entirely on your local network with no vendor cloud or mobile app.
 
 It installs alongside the factory firmware without overwriting it, so you can switch back to stock at any time.
