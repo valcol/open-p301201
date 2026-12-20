@@ -12,6 +12,7 @@ TOOLCHAIN_SHA256="a61c3bbf9fbb0be80fe2abdb4ea8b6f5afdf664b5b4104a3784a3262709052
 DROPBEAR_URL="https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VER}.tar.bz2"
 
 mkdir -p "${WORK_DIR}/tools" "${OUT_DIR}"
+OUT_DIR="$(cd "${OUT_DIR}" && pwd)"   # absolute: we cd into WORK_DIR below
 cd "${WORK_DIR}"
 
 # 1. Ensure GNU make is available (without requiring sudo)
