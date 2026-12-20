@@ -25,8 +25,15 @@ fi
 
 # 2. Download & unpack musl.cc MIPS32 LE soft-float cross-compiler
 if [ ! -x "${WORK_DIR}/mipsel-linux-muslsf-cross/bin/mipsel-linux-muslsf-gcc" ]; then
-    echo "[2/4] Downloading mipsel-linux-muslsf-cross toolchain..."
-    curl -fL --retry 3 -o toolchain.tgz "${TOOLCHAIN_URL}"
+    # TOOLCHAIN_TGZ: optional path to a pre-downloaded tarball (CI uses the
+    # repo's toolchain-mirror release because musl.cc blocks GitHub runners).
+    if [ -n "${TOOLCHAIN_TGZ:-}" ] && [ -f "${TOOLCHAIN_TGZ}" ]; then
+        echo "[2/4] Using pre-downloaded toolchain: ${TOOLCHAIN_TGZ}"
+        cp "${TOOLCHAIN_TGZ}" toolchain.tgz
+    else
+        echo "[2/4] Downloading mipsel-linux-muslsf-cross toolchain..."
+        curl -fL --retry 3 --connect-timeout 30 -o toolchain.tgz "${TOOLCHAIN_URL}"
+    fi
     echo "${TOOLCHAIN_SHA256}  toolchain.tgz" | sha256sum -c -
     tar -xzf toolchain.tgz
     rm -f toolchain.tgz

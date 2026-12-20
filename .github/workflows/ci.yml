@@ -47,12 +47,21 @@ jobs:
           ls -lh build/
 
       - name: Cache Dropbear toolchain & build
+        id: dropbear-cache
         uses: actions/cache@v4
         with:
           path: ~/t31-dropbear-build
           key: dropbear-2024.86-mips32-muslsf-v1
 
+      - name: Fetch toolchain from repo mirror (musl.cc blocks GitHub runners)
+        if: steps.dropbear-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download toolchain-mirror -R "${{ github.repository }}" -p mipsel-linux-muslsf-cross.tgz -D "${RUNNER_TEMP}"
+
       - name: Build static Dropbear SSH (MIPS32r1 LE softfloat)
+        env:
+          TOOLCHAIN_TGZ: ${{ runner.temp }}/mipsel-linux-muslsf-cross.tgz
         run: bash scripts/build_dropbear.sh build
 
       - name: Patch prudynt & assemble ota.bin (QR installer package)
