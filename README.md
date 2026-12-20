@@ -4,24 +4,32 @@ Local open-source firmware for `P301201` treat-tossing pet cameras (manufactured
 
 It installs alongside the factory firmware without overwriting it, so you can switch back to stock at any time.
 
+## Stock firmware vs. open-p301201
+
+<p align="center">
+  <img src="docs/screenshots/stock-vs-open-p301201.png" alt="Comparison table: stock firmware vs. open-p301201" width="100%" />
+</p>
+
 ## Screenshots
 
-<table>
+<table align="center">
   <tr>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/mobile-camera.png" alt="Open-P301201 Mobile Camera View" width="100%" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/mobile-camera.png" alt="Open-P301201 Mobile Camera View" width="360" /><br />
       <sub><b>Camera:</b> Live View, Treats &amp; PTZ</sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/mobile-settings.png" alt="Open-P301201 Mobile Settings View" width="100%" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/mobile-settings.png" alt="Open-P301201 Mobile Settings View" width="360" /><br />
       <sub><b>Settings:</b> ESPHome, SSH, Bark &amp; OTA</sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/mobile-throw-sheet.png" alt="Open-P301201 Multi-Treat Throw Settings" width="100%" /><br />
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/mobile-throw-sheet.png" alt="Open-P301201 Multi-Treat Throw Settings" width="360" /><br />
       <sub><b>Multi-Throw:</b> Random Pan &amp; Delay</sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/mobile-audio-sheet.png" alt="Open-P301201 Audio &amp; Call Sound Sheet" width="100%" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/mobile-audio-sheet.png" alt="Open-P301201 Audio &amp; Call Sound Sheet" width="360" /><br />
       <sub><b>Audio:</b> Built-in &amp; Custom Sounds</sub>
     </td>
   </tr>
