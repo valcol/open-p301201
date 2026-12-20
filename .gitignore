@@ -1,0 +1,26 @@
+# Build outputs & downloaded third-party binaries
+build/
+pages/
+third_party/
+*.bin
+*.img
+*.zip
+*.tar.gz
+*.tar.bz2
+*.tgz
+*.log
+
+# Local secrets & dumps (NEVER commit!)
+wpa_supplicant.conf
+p301d.json
+p301d_state.json
+shadow
+authorized_keys
+*.key
+*.pem
+sauvegarde*
+conf*.bin
+
+# Python bytecode
+__pycache__/
+*.pyc

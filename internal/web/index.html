@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Open-P301201 — Local</title>
+<style>
+:root{
+  --bg:#ffffff;--bg-desktop:#f8f9fa;--surface:#ffffff;
+  --well:#f2f3f5;--well-hover:#e9ebee;--well-active:#dfe2e6;
+  --border:#e6e8ec;--border-strong:#d0d4dc;
+  --text:#0f1115;--text-2:#525866;--text-3:#68707c;
+  --ink:#111317;--ink-hover:#23272f;--ink-press:#060708;--ink-fg:#ffffff;
+  --ok:#15803d;--ok-dot:#16a34a;--ok-soft:#ecfdf3;
+  --warn:#b45309;--warn-dot:#d97706;--warn-soft:#fffbeb;--warn-border:#fde68a;
+  --danger:#b91c1c;--danger-dot:#dc2626;--danger-soft:#fef2f2;--danger-border:#fecaca;
+  --info-dot:#0284c7;
+  --glass-bg:rgba(15,17,21,.64);--glass-border:rgba(255,255,255,.18);
+  --tabbar-bg:rgba(255,255,255,.9);--sheet-backdrop:rgba(15,17,21,.34);
+  --shadow-key:0 1px 2px rgba(15,17,21,.08),0 0 0 1px rgba(15,17,21,.05);
+  --shadow-cta:0 1px 2px rgba(15,17,21,.18),0 6px 16px -6px rgba(15,17,21,.28);
+  --shadow-card:0 1px 2px rgba(15,17,21,.04);
+  --ring:0 0 0 3px rgba(15,17,21,.14);
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--ink);color:var(--ink-fg)}
+html{color-scheme:light;font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);caret-color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;user-select:none}
+button:disabled{cursor:default;opacity:.62}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:inherit;text-decoration:none;text-underline-offset:3px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
+.tnum{font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+/* Shell & Header */
+.app-shell{width:100%;max-width:520px;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.app-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:rgba(255,255,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.brand-group{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:var(--ink);color:var(--ink-fg);display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px rgba(15,17,21,.16)}
+.brand-mark svg{width:19px;height:19px}
+.brand-text{min-width:0}
+.brand-title{margin:0;font-size:.98rem;font-weight:700;letter-spacing:-.025em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-status{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:.75rem;font-weight:500;color:var(--text-2)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--ok-dot);box-shadow:0 0 0 2.5px var(--ok-soft);flex-shrink:0}
+.status-dot.off{background:var(--danger-dot);box-shadow:0 0 0 2.5px var(--danger-soft)}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-shrink:0}
+.counter-chip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;background:var(--well);font-size:.78rem;font-weight:700;color:var(--text);transition:transform 160ms var(--ease-out),background 160ms ease}
+.counter-chip.bump{transform:scale(1.08);background:var(--well-active)}
+.counter-chip svg{width:14px;height:14px;color:var(--text-2)}
+.icon-btn{width:34px;height:34px;border-radius:10px;background:var(--well);color:var(--text-2);display:grid;place-items:center;transition:background 140ms ease,color 140ms ease,transform 100ms ease}
+@media (hover:hover) and (pointer:fine){.icon-btn:hover{background:var(--well-hover);color:var(--text)}}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:17px;height:17px}
+
+/* Desktop Segmented Switch (Dead-Center, Sliding Thumb, Zero Shift) */
+.desktop-nav{position:relative;display:none;grid-template-columns:repeat(2,1fr);min-width:236px;padding:3px;border-radius:999px;background:var(--well);--idx:0}
+.desktop-nav::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 2);border-radius:999px;background:var(--ink);box-shadow:0 2px 6px rgba(15,17,21,.16);transform:translateX(calc(var(--idx) * 100%));transition:transform 200ms var(--ease-out);pointer-events:none}
+.desktop-nav button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 16px;border-radius:999px;font-size:.83rem;font-weight:600;color:var(--text-2);transition:color 160ms ease}
+@media (hover:hover) and (pointer:fine){.desktop-nav button:not(.active):hover{color:var(--text)}}
+.desktop-nav button.active{color:var(--ink-fg)}
+.desktop-nav svg{width:15px;height:15px}
+
+/* Main */
+.app-main{flex:1;padding:10px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.view-pane{display:none;flex-direction:column;gap:10px}
+.view-pane.active{display:flex;animation:paneIn 140ms var(--ease-out)}
+@keyframes paneIn{from{opacity:0}to{opacity:1}}
+
+/* Alert Banner (Grid Collapse) */
+.alert-collapse{display:grid;grid-template-rows:0fr;margin-bottom:-10px;transition:grid-template-rows 200ms var(--ease-out),margin-bottom 200ms var(--ease-out)}
+.alert-collapse.visible{grid-template-rows:1fr;margin-bottom:0}
+.alert-collapse-inner{overflow:hidden;min-height:0}
+.alert-banner{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:12px;background:var(--warn-soft);border:1px solid var(--warn-border);color:var(--warn);font-size:.8rem;font-weight:600;opacity:0;transform:translateY(-4px);transition:opacity 180ms var(--ease-out),transform 200ms var(--ease-out),background 160ms ease,border-color 160ms ease,color 160ms ease}
+.alert-collapse.visible .alert-banner{opacity:1;transform:translateY(0)}
+.alert-collapse.danger .alert-banner{background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger)}
+.alert-banner svg{width:16px;height:16px;flex-shrink:0}
+
+/* Camera Grid */
+.camera-layout{display:grid;grid-template-columns:1fr;grid-template-areas:"video" "controls" "telemetry" "streams";gap:10px}
+.camera-video{grid-area:video}
+.camera-controls{grid-area:controls;display:flex;flex-direction:column;gap:10px}
+.camera-telemetry{grid-area:telemetry}
+.camera-streams{grid-area:streams}
+
+/* Video Stage */
+.video-stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#101215;box-shadow:0 2px 10px rgba(15,17,21,.08),inset 0 0 0 1px rgba(15,17,21,.08)}
+.video-stage img{width:100%;height:100%;object-fit:cover;display:block;color:transparent;transition:filter 260ms ease,opacity 220ms ease}
+.video-stage.lens-closed img{filter:blur(18px) brightness(.3)}
+.lens-curtain{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;padding:16px;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}
+.video-stage.lens-closed .lens-curtain{opacity:1;transform:scale(1)}
+.lens-curtain svg{width:28px;height:28px;opacity:.9}
+.lens-curtain strong{font-size:.9rem;font-weight:600}
+.lens-curtain span{font-size:.75rem;color:rgba(255,255,255,.78)}
+.video-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(10,12,16,.38) 0%,transparent 28%),linear-gradient(to top,rgba(10,12,16,.56) 0%,transparent 38%)}
+.video-top{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.glass-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--glass-bg);border:1px solid var(--glass-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font-size:.75rem;font-weight:600;letter-spacing:.01em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#ef4444}
+.video-bottom{position:absolute;bottom:10px;left:10px;right:10px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.video-controls-left,.video-controls-right{display:flex;align-items:center;gap:6px}
+.overlay-btn{height:36px;min-width:36px;padding:0 12px;border-radius:999px;background:var(--glass-bg);border:1px solid var(--glass-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:.76rem;font-weight:600;transition:background 140ms ease,transform 110ms var(--ease-out),color 140ms ease}
+.overlay-btn.icon-only{width:36px;padding:0}
+@media (hover:hover) and (pointer:fine){.overlay-btn:hover{background:rgba(15,17,21,.84)}}
+.overlay-btn:active{transform:scale(.93)}
+.overlay-btn.active{background:#fff;border-color:#fff;color:var(--ink)}
+.overlay-btn svg{width:15px;height:15px}
+
+/* Treat Panel + Sliding Qty Well */
+.treat-panel{display:flex;flex-direction:column;gap:8px}
+.throw-cta{width:100%;min-height:50px;padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--ink-fg);font-size:.94rem;font-weight:600;letter-spacing:-.015em;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--shadow-cta);transition:background 140ms ease,transform 110ms var(--ease-out),box-shadow 140ms ease}
+@media (hover:hover) and (pointer:fine){.throw-cta:hover:not(:disabled){background:var(--ink-hover)}}
+.throw-cta:active:not(:disabled){background:var(--ink-press);transform:scale(.985) translateY(.5px)}
+.throw-cta.is-done{background:var(--ok)}
+.throw-cta.is-err{background:var(--danger)}
+.throw-cta.throwing svg{animation:kibblePop 420ms var(--ease-out)}
+@keyframes kibblePop{0%{transform:scale(1) rotate(0deg)}35%{transform:scale(1.22) rotate(-12deg) translateY(-2px)}100%{transform:scale(1) rotate(0deg)}}
+.throw-cta svg{width:19px;height:19px}
+
+.qty-row{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:3px;border-radius:12px;background:var(--well);--idx:0;--count:5}
+.qty-row::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--count));border-radius:9px;background:var(--surface);box-shadow:var(--shadow-key);transform:translateX(calc(var(--idx) * 100%));transition:transform 180ms var(--ease-out);pointer-events:none}
+.qty-pill{position:relative;z-index:1;height:34px;border-radius:9px;background:transparent;color:var(--text-2);font-size:.82rem;font-weight:600;display:flex;align-items:center;justify-content:center;transition:color 150ms ease,transform 100ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.qty-pill:hover{color:var(--text)}}
+.qty-pill:active{transform:scale(.97)}
+.qty-pill.active{color:var(--text);font-weight:700}
+
+/* Card & 1-Axis Horizontal Pan (No Slider) */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;box-shadow:var(--shadow-card)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-title{margin:0;font-size:.82rem;font-weight:600;letter-spacing:-.01em;color:var(--text-2);display:flex;align-items:center;gap:7px}
+.card-title svg{width:15px;height:15px;color:var(--text-3)}
+.angle-readout{display:inline-flex;align-items:center;gap:7px;padding:3px 9px 3px 7px;border-radius:999px;background:var(--well);font-size:.76rem;font-weight:700;color:var(--text);transition:background 150ms ease,color 150ms ease}
+.angle-readout.moving{background:var(--ink);color:var(--ink-fg)}
+.pan-arc-svg{width:24px;height:14px;overflow:visible;display:block}
+.pan-arc-track{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;opacity:.24}
+.pan-arc-needle{stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform 220ms var(--ease-out);transform-origin:12px 12px}
+
+.pan-rocker{display:grid;grid-template-columns:1fr auto 1fr;gap:5px;padding:4px;border-radius:13px;background:var(--well);margin-bottom:8px}
+.pan-btn{height:40px;border-radius:9.5px;background:var(--surface);color:var(--text);font-size:.86rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:none;box-shadow:var(--shadow-key);transition:background 120ms ease,color 120ms ease,transform 100ms var(--ease-out),box-shadow 120ms ease}
+.pan-btn:active,.pan-btn.holding{background:var(--ink);color:var(--ink-fg);box-shadow:none;transform:scale(.975)}
+.pan-btn svg{width:16px;height:16px}
+.pan-center-btn{width:40px;height:40px;border-radius:9.5px;background:var(--surface);color:var(--text-2);display:grid;place-items:center;box-shadow:var(--shadow-key);transition:background 120ms ease,color 120ms ease,transform 100ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.pan-center-btn:hover{color:var(--text)}}
+.pan-center-btn:active{background:var(--ink);color:var(--ink-fg);transform:scale(.94)}
+.pan-center-btn svg{width:17px;height:17px}
+.preset-row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.preset-chip{height:32px;border-radius:8.5px;background:var(--well);color:var(--text-2);font-size:.75rem;font-weight:600;display:flex;align-items:center;justify-content:center;transition:background 140ms ease,color 140ms ease,transform 100ms ease}
+@media (hover:hover) and (pointer:fine){.preset-chip:hover{background:var(--well-hover);color:var(--text)}}
+.preset-chip:active{transform:scale(.95)}
+.preset-chip.active{background:var(--ink);color:var(--ink-fg)}
+
+/* Sensors Strip */
+.status-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat-tile{background:var(--well);border-radius:12px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:background 140ms ease}
+.stat-tile.is-warn{background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn-border)}
+.stat-tile.is-danger{background:var(--danger-soft);box-shadow:inset 0 0 0 1px var(--danger-border)}
+.stat-label{font-size:.75rem;font-weight:500;color:var(--text-2);white-space:nowrap}
+.stat-value{font-size:.77rem;font-weight:700;color:var(--text);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.stat-tile.is-warn .stat-value{color:var(--warn)}
+.stat-tile.is-danger .stat-value{color:var(--danger)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok-dot);flex-shrink:0}
+.dot.warn{background:var(--warn-dot)}
+.dot.danger{background:var(--danger-dot)}
+.dot.info{background:var(--info-dot)}
+
+/* Direct Streams */
+.streams-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:11px 12px;box-shadow:var(--shadow-card)}
+.streams-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.streams-label{font-size:.77rem;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.streams-label svg{width:14px;height:14px;color:var(--text-3)}
+.streams-ip{font-size:.75rem;font-weight:500;color:var(--text-3)}
+.streams-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stream-chip{height:34px;padding:0 11px;border-radius:10px;background:var(--well);color:var(--text);font-size:.77rem;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:background 130ms ease,color 130ms ease,transform 100ms ease}
+@media (hover:hover) and (pointer:fine){.stream-chip:hover{background:var(--well-hover)}}
+.stream-chip:active{transform:scale(.97)}
+.stream-chip.copied{background:var(--ink);color:var(--ink-fg)}
+.stream-chip.copied .stream-tag,.stream-chip.copied svg{color:rgba(255,255,255,.8)}
+.stream-chip-left{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.stream-tag{font-size:.75rem;font-weight:500;color:var(--text-2)}
+.stream-chip svg{width:14px;height:14px;color:var(--text-3);flex-shrink:0}
+
+/* Settings Lists */
+.settings-group-label{margin:14px 4px 6px;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.settings-group-label:first-child{margin-top:2px}
+.settings-group{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-card)}
+.settings-row{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;text-align:left;position:relative;transition:background 130ms ease}
+.settings-row + .settings-row::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--border)}
+@media (hover:hover) and (pointer:fine){button.settings-row:hover{background:var(--well)}}
+button.settings-row:active{background:var(--well-hover)}
+.row-icon{width:34px;height:34px;border-radius:9.5px;background:var(--well);color:var(--text);display:grid;place-items:center;flex-shrink:0}
+.row-icon.danger{background:var(--danger-soft);color:var(--danger)}
+.row-icon svg{width:17px;height:17px}
+.row-body{display:flex;flex-direction:column;flex:1;min-width:0}
+.row-title{display:block;font-size:.9rem;font-weight:600;letter-spacing:-.01em;color:var(--text);line-height:1.25}
+.row-sub{display:block;margin-top:2px;font-size:.76rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-end{display:flex;align-items:center;gap:8px;flex-shrink:0;color:var(--text-3);font-size:.8rem;font-weight:600}
+.row-end svg{width:16px;height:16px}
+
+/* Sliding Segmented Control */
+.segmented{position:relative;display:inline-grid;grid-template-columns:repeat(3,minmax(46px,1fr));padding:2.5px;border-radius:10px;background:var(--well);--idx:0;--count:3}
+.segmented::before{content:"";position:absolute;top:2.5px;bottom:2.5px;left:2.5px;width:calc((100% - 5px) / var(--count));border-radius:7.5px;background:var(--surface);box-shadow:var(--shadow-key);transform:translateX(calc(var(--idx) * 100%));transition:transform 180ms var(--ease-out);pointer-events:none}
+.segmented button{position:relative;z-index:1;padding:5px 8px;border-radius:7.5px;font-size:.75rem;font-weight:600;color:var(--text-2);text-align:center;transition:color 140ms ease}
+@media (hover:hover) and (pointer:fine){.segmented button:hover{color:var(--text)}}
+.segmented button.active{color:var(--text);font-weight:700}
+
+/* Toggle Switch */
+.switch{position:relative;display:inline-block;width:44px;height:25px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch-track{position:absolute;inset:0;border-radius:999px;background:#d5d9e0;cursor:pointer;transition:background 180ms ease}
+.switch-track::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,17,21,.22);transition:transform 200ms var(--ease-out)}
+.switch input:checked + .switch-track{background:var(--ink)}
+.switch input:checked + .switch-track::after{transform:translateX(19px)}
+.switch input:focus-visible + .switch-track{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Mobile Floating Pill Dock (Sliding Jet-Black Capsule) */
+.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+.tabbar-inner{position:relative;pointer-events:auto;width:min(288px,100%);display:grid;grid-template-columns:repeat(2,1fr);padding:4px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(15,17,21,.12),0 2px 6px rgba(15,17,21,.06);--idx:0}
+.tabbar-inner::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 2);border-radius:999px;background:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(15,17,21,.2);transform:translateX(calc(var(--idx) * 100%));transition:transform 220ms var(--ease-out);pointer-events:none}
+.tab-item{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 14px;border-radius:999px;color:var(--text-2);font-size:.84rem;font-weight:600;transition:color 160ms ease,transform 100ms var(--ease-out)}
+.tab-item:active{transform:scale(.97)}
+.tab-item svg{width:17px;height:17px}
+.tab-item.active{color:var(--ink-fg)}
+
+/* Swipeable Bottom Sheet / Modal */
+.sheet-backdrop{position:fixed;inset:0;z-index:60;background:var(--sheet-backdrop);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity 240ms var(--ease-drawer);display:flex;align-items:flex-end;justify-content:center}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:500px;max-height:86dvh;background:#fff;border:1px solid var(--border);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform 320ms var(--ease-drawer);overflow:hidden;box-shadow:0 24px 60px rgba(15,17,21,.16);will-change:transform}
+.sheet-backdrop.open .sheet{transform:translateY(0)}
+.sheet.dragging{transition:none}
+.sheet-drag-zone{touch-action:none;cursor:grab}
+.sheet-drag-zone:active{cursor:grabbing}
+.sheet-handle{width:36px;height:4px;border-radius:999px;background:var(--border-strong);margin:10px auto 4px}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 13px;border-bottom:1px solid var(--border)}
+.sheet-title{margin:0;font-size:.98rem;font-weight:700;letter-spacing:-.02em}
+.sheet-body{padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px));overflow-y:auto;display:flex;flex-direction:column;gap:13px}
+.sheet-pane{display:none;flex-direction:column;gap:13px}
+.sheet-pane.active{display:flex}
+
+/* Forms & Hold-to-Confirm */
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.77rem;font-weight:600;color:var(--text-2)}
+.range-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.range-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--well);color:var(--text);font-size:.75rem;font-weight:700}
+input[type="range"].range{-webkit-appearance:none;appearance:none;width:100%;height:26px;margin:2px 0 0;padding:0;background:transparent;cursor:pointer;touch-action:none}
+input[type="range"].range:focus-visible{outline:none}
+input[type="range"].range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,var(--ink) 0%,var(--ink) var(--pct,0%),var(--well-active) var(--pct,0%),var(--well-active) 100%)}
+input[type="range"].range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,17,21,.28),0 0 0 1px rgba(15,17,21,.1);transition:transform 120ms var(--ease-out),box-shadow 120ms ease}
+@media (hover:hover) and (pointer:fine){input[type="range"].range:hover::-webkit-slider-thumb{transform:scale(1.08);box-shadow:0 2px 8px rgba(15,17,21,.34),0 0 0 1px rgba(15,17,21,.14)}}
+input[type="range"].range:active::-webkit-slider-thumb{transform:scale(1.12);background:var(--ink-press)}
+input[type="range"].range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(15,17,21,.16),0 1px 4px rgba(15,17,21,.28)}
+input[type="range"].range::-moz-range-track{height:6px;border-radius:999px;background:var(--well-active)}
+input[type="range"].range::-moz-range-progress{height:6px;border-radius:999px;background:var(--ink)}
+input[type="range"].range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,17,21,.28),0 0 0 1px rgba(15,17,21,.1);transition:transform 120ms var(--ease-out),box-shadow 120ms ease}
+input[type="range"].range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(15,17,21,.16),0 1px 4px rgba(15,17,21,.28)}
+.input,.select{width:100%;height:42px;padding:0 12px;border-radius:10px;background:var(--well);border:1px solid transparent;color:var(--text);font-size:.9rem;transition:border-color 140ms ease,background 140ms ease,box-shadow 140ms ease}
+@media (hover:hover) and (pointer:fine){.input:hover,.select:hover{background:var(--well-hover)}}
+.input:focus,.select:focus{background:#fff;border-color:var(--ink);box-shadow:var(--ring);outline:none}
+.field-grid{display:grid;grid-template-columns:1fr 104px;gap:10px}
+.btn{height:42px;padding:0 15px;border-radius:11px;background:var(--well);color:var(--text);font-size:.87rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background 130ms ease,transform 100ms ease}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:var(--well-hover)}}
+.btn:active{transform:scale(.975)}
+.btn.primary{background:var(--ink);color:var(--ink-fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+@media (hover:hover) and (pointer:fine){.btn.primary:hover{background:var(--ink-hover)}}
+.btn.danger{background:var(--danger-soft);color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger-border)}
+@media (hover:hover) and (pointer:fine){.btn.danger:hover{background:#fee2e2}}
+.btn.sm{height:32px;padding:0 11px;font-size:.77rem;border-radius:8px;background:var(--surface);box-shadow:var(--shadow-key)}
+.btn-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.btn-row:has(.hidden) > :not(.hidden){grid-column:1/-1}
+.btn-stack{display:flex;flex-direction:column;gap:8px}
+.inline-row{display:flex;gap:8px;align-items:center}
+.inline-row .input,.inline-row .select{flex:1;min-width:0}
+
+.btn-hold{position:relative;overflow:hidden;touch-action:none;isolation:isolate}
+.btn-hold-fill{position:absolute;inset:0;background:var(--danger);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;clip-path:inset(0 100% 0 0);transition:clip-path 200ms var(--ease-out);pointer-events:none}
+.btn-hold.holding .btn-hold-fill{clip-path:inset(0 0 0 0);transition:clip-path 1800ms linear}
+.btn-hold.confirmed .btn-hold-fill{clip-path:inset(0 0 0 0);background:var(--ink);transition:background 180ms ease}
+.btn-hold-hint{font-size:.75rem;font-weight:500;opacity:.78}
+
+.info-box{padding:11px 13px;border-radius:11px;background:var(--well);font-size:.8rem;color:var(--text-2);line-height:1.5}
+.info-box strong{color:var(--text)}
+.msg-note{font-size:.78rem;color:var(--text-2);min-height:1.1em}
+.kv-list{display:flex;flex-direction:column;border-radius:12px;background:var(--well);overflow:hidden}
+.kv-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;font-size:.82rem}
+.kv-item + .kv-item{border-top:1px solid rgba(15,17,21,.06)}
+.kv-k{color:var(--text-2)}
+.kv-v{font-weight:600;color:var(--text);text-align:right}
+.kv-v.ok{color:var(--ok)}
+.kv-v.warn{color:var(--warn)}
+.kv-v.err{color:var(--danger)}
+.copy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;background:var(--well)}
+.copy-row code{font-size:.78rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropzone{padding:18px 16px;border-radius:14px;border:1.5px dashed var(--border-strong);background:var(--well);text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:border-color 140ms ease,background 140ms ease}
+@media (hover:hover) and (pointer:fine){.dropzone:hover{border-color:var(--ink);background:var(--well-hover)}}
+.dropzone svg{width:24px;height:24px;color:var(--text)}
+.ext-a{font-size:.8rem;font-weight:600;color:var(--text);text-decoration:underline}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:80;transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--ink-fg);font-size:.81rem;font-weight:600;box-shadow:0 12px 28px rgba(15,17,21,.24);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity 160ms ease,transform 200ms var(--ease-out)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Auth Gate Overlay */
+.auth-overlay{position:fixed;inset:0;z-index:90;background:var(--bg-desktop);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:0 16px 48px rgba(15,17,21,.10);display:flex;flex-direction:column;gap:14px}
+.auth-head{display:flex;align-items:center;gap:12px}
+.auth-head h2{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:-.02em}
+.auth-head p{margin:2px 0 0;font-size:.8rem;color:var(--text-2)}
+.auth-err{font-size:.8rem;color:var(--danger);min-height:1.1em;font-weight:600}
+.sep-line{height:1px;background:var(--border);margin:2px 0}
+
+/* Desktop Responsive */
+@media (min-width:860px){
+  body{background:var(--bg-desktop)}
+  .app-shell{max-width:1060px;padding-bottom:36px}
+  .app-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:rgba(248,249,250,.88);padding:14px 24px}
+  .desktop-nav{display:grid}
+  .tabbar{display:none}
+  .app-main{padding:22px 24px 36px;gap:14px}
+  .camera-layout{grid-template-columns:minmax(0,1.48fr) minmax(320px,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"video controls" "telemetry controls" "streams controls";gap:14px 22px;align-items:start}
+  .camera-controls{gap:14px}
+  .card{padding:16px}
+  .pan-btn{height:46px}
+  .pan-center-btn{width:46px;height:46px}
+  .preset-chip{height:35px}
+  .status-strip{grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat-tile{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card);flex-direction:column;align-items:flex-start;padding:11px 13px;gap:4px}
+  .streams-card{padding:14px 16px}
+  .streams-grid{grid-template-columns:repeat(4,1fr);gap:8px}
+  .stream-chip{height:38px}
+  .settings-layout{max-width:680px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+  .sheet-backdrop{align-items:center;padding:24px}
+  .sheet{border-radius:18px;border-bottom:1px solid var(--border);max-height:82dvh;transform:translateY(10px) scale(.97);opacity:0;transition:transform 220ms var(--ease-out),opacity 180ms ease}
+  .sheet-backdrop.open .sheet{transform:translateY(0) scale(1);opacity:1}
+  .sheet-drag-zone{cursor:default}
+  .sheet-handle{display:none}
+  .toast{bottom:24px}
+}
+@media (max-width:360px){
+  .app-header{padding:10px 12px}
+  .app-main{padding:10px 12px 18px}
+  .preset-chip{font-size:.72rem}
+  .pan-btn{font-size:.82rem;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .alert-collapse,.qty-row::before,.segmented::before,.desktop-nav::before,.tabbar-inner::before,.pan-arc-needle,.video-stage img{transition-duration:.01ms!important}
+  .alert-banner,.lens-curtain,.sheet-backdrop,.sheet,.toast{transform:none!important;transition:opacity 140ms ease!important}
+  .view-pane.active{animation:none!important}
+  .btn-hold-fill{clip-path:none!important;opacity:0;transition:opacity 200ms ease!important}
+  .btn-hold.holding .btn-hold-fill{opacity:1;transition:opacity 1800ms linear!important}
+  .throw-cta.throwing svg{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="7.2" cy="9.2" r="2.1"/><circle cx="11.4" cy="6.6" r="2.2"/><circle cx="16.2" cy="7.9" r="2.1"/><circle cx="18.6" cy="12.2" r="1.9"/><path d="M12.2 11.4c-3.1 0-5.4 2.4-5.4 4.8 0 1.6 1.2 2.6 2.8 2.6 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c1.6 0 2.8-1 2.8-2.6 0-2.4-2.3-4.8-5.4-4.8z"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title" id="hdrTitle">Open-P301201</h1>
+        <div class="brand-status">
+          <span class="status-dot" id="hdrDot" aria-hidden="true"></span>
+          <span id="hdrSub">Connecting…</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" id="desktopNav" aria-label="Main navigation" style="--idx:0">
+      <button type="button" class="active" data-tab="camera" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14"/><rect x="3" y="6" width="12" height="12" rx="3"/></svg>
+        Camera
+      </button>
+      <button type="button" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="header-actions" id="hdrActions">
+      <div class="counter-chip tnum" id="counterChip" title="Treats thrown today">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7.2" cy="9.2" r="2.1"/><circle cx="11.4" cy="6.6" r="2.2"/><circle cx="16.2" cy="7.9" r="2.1"/><circle cx="18.6" cy="12.2" r="1.9"/><path d="M12.2 11.4c-3.1 0-5.4 2.4-5.4 4.8 0 1.6 1.2 2.6 2.8 2.6 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c1.6 0 2.8-1 2.8-2.6 0-2.4-2.3-4.8-5.4-4.8z"/></svg>
+        <span id="todayCount">0</span>
+      </div>
+      <button type="button" class="icon-btn" id="btnLogout" title="Sign out" aria-label="Sign out" onclick="doLogout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== VIEW 1: CAMERA ==================== -->
+    <div class="view-pane active" id="viewCamera">
+      <div class="alert-collapse" id="alertBanner">
+        <div class="alert-collapse-inner">
+          <div class="alert-banner" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="alertText"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="camera-layout">
+        <div class="camera-video">
+          <div class="video-stage" id="videoStage">
+            <img id="camImg" alt="Live video feed" onload="this.style.opacity='1'" onerror="this.style.opacity='0';if(authReady)setTimeout(()=>{if(authReady)this.src='/mjpeg?t='+Date.now()},1500)">
+            <div class="lens-curtain" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <strong>Lens cover closed</strong>
+              <span>Privacy mode active</span>
+            </div>
+            <div class="video-top">
+              <div class="glass-pill"><span class="live-dot" aria-hidden="true"></span><span id="liveBadgeText">Live</span></div>
+              <div class="glass-pill mono">360p · MJPEG</div>
+            </div>
+            <div class="video-bottom">
+              <div class="video-controls-left">
+                <button type="button" class="overlay-btn" id="btnCall" aria-label="Play call sound">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  <span>Call</span>
+                </button>
+              </div>
+              <div class="video-controls-right">
+                <button type="button" class="overlay-btn" id="btnNight" aria-label="Cycle night vision mode">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span id="nightLabel">Auto</span>
+                </button>
+                <a class="overlay-btn icon-only" href="/snapshot.jpg" target="_blank" rel="noopener" aria-label="Open JPEG snapshot">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </a>
+                <button type="button" class="overlay-btn icon-only" id="btnFs" aria-label="Fullscreen">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="camera-telemetry">
+          <div class="status-strip" aria-label="Hardware status">
+            <div class="stat-tile" id="tileLens">
+              <span class="stat-label">Lens cover</span>
+              <span class="stat-value" id="valLens"><span class="dot"></span>Open</span>
+            </div>
+            <div class="stat-tile" id="tileCover">
+              <span class="stat-label">Food lid</span>
+              <span class="stat-value" id="valCover"><span class="dot"></span>Closed</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Smart home</span>
+              <span class="stat-value" id="valHA"><span class="dot"></span>ESPHome</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Light</span>
+              <span class="stat-value tnum" id="valLight"><span class="dot info"></span>—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="camera-streams">
+          <section class="streams-card" aria-label="Video stream shortcuts">
+            <div class="streams-head">
+              <span class="streams-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14"/><rect x="3" y="6" width="12" height="12" rx="3"/></svg>
+                Direct streams
+              </span>
+              <span class="streams-ip mono" id="streamHost"></span>
+            </div>
+            <div class="streams-grid">
+              <button type="button" class="stream-chip" id="btnCopyRtspMain">
+                <span class="stream-chip-left"><span>RTSP</span><span class="stream-tag mono">1080p</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button type="button" class="stream-chip" id="btnCopyRtspSub">
+                <span class="stream-chip-left"><span>RTSP</span><span class="stream-tag mono">360p</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <a class="stream-chip" href="/mjpeg" target="_blank" rel="noopener">
+                <span class="stream-chip-left"><span>MJPEG</span><span class="stream-tag mono">Live</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+              <a class="stream-chip" href="/snapshot.jpg" target="_blank" rel="noopener">
+                <span class="stream-chip-left"><span>Snapshot</span><span class="stream-tag mono">JPG</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <div class="camera-controls">
+          <section class="treat-panel" aria-label="Treat dispenser">
+            <button type="button" class="throw-cta" id="throwBtn">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7.2" cy="9.2" r="2.1"/><circle cx="11.4" cy="6.6" r="2.2"/><circle cx="16.2" cy="7.9" r="2.1"/><circle cx="18.6" cy="12.2" r="1.9"/><path d="M12.2 11.4c-3.1 0-5.4 2.4-5.4 4.8 0 1.6 1.2 2.6 2.8 2.6 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c1.6 0 2.8-1 2.8-2.6 0-2.4-2.3-4.8-5.4-4.8z"/></svg>
+              <span id="throwLabel">Throw a treat</span>
+            </button>
+            <div class="qty-row" id="qtyRow" role="group" aria-label="Treat quantity" style="--idx:0">
+              <button type="button" class="qty-pill active" data-qty="1" aria-pressed="true">×1</button>
+              <button type="button" class="qty-pill" data-qty="2" aria-pressed="false">×2</button>
+              <button type="button" class="qty-pill" data-qty="3" aria-pressed="false">×3</button>
+              <button type="button" class="qty-pill" data-qty="4" aria-pressed="false">×4</button>
+              <button type="button" class="qty-pill" data-qty="5" aria-pressed="false">×5</button>
+            </div>
+          </section>
+
+          <section class="card" aria-label="Horizontal camera pan">
+            <div class="card-head">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/><path d="m18 8 4 4-4 4"/></svg>
+                Horizontal pan
+              </h2>
+              <span class="angle-readout mono" id="angleBadge" aria-live="polite">
+                <svg class="pan-arc-svg" viewBox="0 0 24 14" aria-hidden="true">
+                  <path class="pan-arc-track" d="M3 12 A9 9 0 0 1 21 12"/>
+                  <line class="pan-arc-needle" id="panNeedle" x1="12" y1="12" x2="12" y2="3.5"/>
+                </svg>
+                <span id="angleVal">135°</span>
+              </span>
+            </div>
+            <div class="pan-rocker">
+              <button type="button" class="pan-btn" id="btnLeft" aria-label="Pan left (hold)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>Left</span>
+              </button>
+              <button type="button" class="pan-center-btn" id="btnCenter" title="Center (135°)" aria-label="Center at 135°">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              </button>
+              <button type="button" class="pan-btn" id="btnRight" aria-label="Pan right (hold)">
+                <span>Right</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick presets">
+              <button type="button" class="preset-chip mono" data-angle="45">45°</button>
+              <button type="button" class="preset-chip mono" data-angle="90">90°</button>
+              <button type="button" class="preset-chip mono active" data-angle="135">135°</button>
+              <button type="button" class="preset-chip mono" data-angle="180">180°</button>
+              <button type="button" class="preset-chip mono" data-angle="225">225°</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: SETTINGS ==================== -->
+    <div class="view-pane" id="viewSettings">
+      <div class="settings-layout">
+        <div class="settings-group-label">Network &amp; smart home</div>
+        <div class="settings-group">
+          <button type="button" class="settings-row" data-open-sheet="pane-wifi" data-sheet-title="Wi-Fi network">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
+            <span class="row-body"><span class="row-title">Wi-Fi</span><span class="row-sub mono" id="subWifi">—</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-mqtt" data-sheet-title="MQTT & Home Assistant">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg></span>
+            <span class="row-body"><span class="row-title">MQTT &amp; Home Assistant</span><span class="row-sub" id="subMqtt">ESPHome :6053</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-ssh" data-sheet-title="Security & access">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>
+            <span class="row-body"><span class="row-title">Security &amp; SSH access</span><span class="row-sub" id="subSsh">—</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="settings-group-label">Camera &amp; audio</div>
+        <div class="settings-group">
+          <button type="button" class="settings-row" data-open-sheet="pane-audio" data-sheet-title="Audio & call sound">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
+            <span class="row-body"><span class="row-title">Audio &amp; call sound</span><span class="row-sub" id="subAudio">—</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-throw" data-sheet-title="Multi-treat throw">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span>
+            <span class="row-body"><span class="row-title">Multi-treat throw</span><span class="row-sub" id="subThrow">—</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-bark" data-sheet-title="Bark detection">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+            <span class="row-body"><span class="row-title">Bark detection</span><span class="row-sub" id="subBark">—</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <div class="settings-row">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="row-body"><span class="row-title">Night vision</span><span class="row-sub tnum" id="subNight">—</span></span>
+            <span class="row-end">
+              <div class="segmented" id="nightSeg" role="group" aria-label="Night vision mode" style="--idx:0">
+                <button type="button" class="active" data-mode="auto">Auto</button>
+                <button type="button" data-mode="day">Day</button>
+                <button type="button" data-mode="night">Night</button>
+              </div>
+            </span>
+          </div>
+
+          <div class="settings-row">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></span>
+            <span class="row-body"><span class="row-title">Status LED</span><span class="row-sub" id="ledSub">—</span></span>
+            <span class="row-end">
+              <label class="switch" aria-label="Toggle status LED"><input type="checkbox" id="ledToggle" checked><span class="switch-track"></span></label>
+            </span>
+          </div>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-rtsp" data-sheet-title="RTSP video streams">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14"/><rect x="3" y="6" width="12" height="12" rx="3"/></svg></span>
+            <span class="row-body"><span class="row-title">RTSP video streams</span><span class="row-sub mono">1080p (ch0) · 360p (ch1)</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="settings-group-label">System &amp; recovery</div>
+        <div class="settings-group">
+          <button type="button" class="settings-row" data-open-sheet="pane-ota" data-sheet-title="Updates (OTA)">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <span class="row-body"><span class="row-title">Updates (OTA)</span><span class="row-sub" id="subOta">GitHub or local p301d.zip</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+
+          <button type="button" class="settings-row" data-open-sheet="pane-maint" data-sheet-title="Maintenance & recovery">
+            <span class="row-icon danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+            <span class="row-body"><span class="row-title">Maintenance</span><span class="row-sub">Restore stock firmware (mtd3)</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="settings-group-label">Device</div>
+        <div class="settings-group">
+          <button type="button" class="settings-row" data-open-sheet="pane-about" data-sheet-title="About & sensors">
+            <span class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <span class="row-body"><span class="row-title">About &amp; sensors</span><span class="row-sub" id="subAbout">Open-P301201</span></span>
+            <span class="row-end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Mobile Floating Pill Dock -->
+<nav class="tabbar" aria-label="Main navigation">
+  <div class="tabbar-inner" id="mobileNav" style="--idx:0">
+    <button type="button" class="tab-item active" data-tab="camera" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14"/><rect x="3" y="6" width="12" height="12" rx="3"/></svg>
+      <span>Camera</span>
+    </button>
+    <button type="button" class="tab-item" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Swipeable Bottom Sheet / Modal (Persistent DOM panes for live state) -->
+<div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true">
+  <div class="sheet" id="sheetPanel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-drag-zone" id="sheetDragZone">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="sheetTitle">Settings</h2>
+        <button type="button" class="icon-btn" id="sheetClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sheet-body">
+      <!-- Wi-Fi -->
+      <div class="sheet-pane" id="pane-wifi">
+        <div class="field"><label for="wifi_ssid">Wi-Fi network name (2.4 GHz SSID)</label><input id="wifi_ssid" class="input" placeholder="Wi-Fi network name"></div>
+        <div class="field"><label for="wifi_psk">WPA / WPA2 password</label><input id="wifi_psk" class="input" type="password" placeholder="Leave empty for open network"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="saveWifi(false)">Save</button>
+          <button type="button" class="btn primary" onclick="saveWifi(true)">Apply</button>
+        </div>
+        <div class="msg-note" id="wifiMsg"></div>
+      </div>
+
+      <!-- MQTT & ESPHome -->
+      <div class="sheet-pane" id="pane-mqtt">
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Encrypt ESPHome API (Noise PSK)</span>
+            <label class="switch"><input type="checkbox" id="espNoiseChk" onchange="saveESPHome(false)"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="field" id="espKeyBox">
+          <label>Home Assistant encryption key (port 6053)</label>
+          <div class="copy-row"><code class="mono" id="espKeyCode">—</code><button type="button" class="btn sm" onclick="copyESPKey()">Copy</button></div>
+          <div class="btn-row" style="margin-top:6px">
+            <button type="button" class="btn" onclick="saveESPHome(true)">Regenerate key</button>
+          </div>
+        </div>
+        <div class="msg-note" id="espMsg"></div>
+        <div class="sep-line"></div>
+        <div class="info-box"><strong>Home Assistant ESPHome (:6053)</strong> is enabled by default. MQTT below is optional.</div>
+        <div class="field-grid">
+          <div class="field"><label for="mqtt_host">MQTT broker (IP or host)</label><input id="mqtt_host" class="input mono" placeholder="192.168.1.x"></div>
+          <div class="field"><label for="mqtt_port">Port</label><input id="mqtt_port" class="input mono" type="number" value="1883"></div>
+        </div>
+        <div class="field"><label for="mqtt_prefix">Topic prefix</label><input id="mqtt_prefix" class="input mono" value="open_p301201"></div>
+        <div class="field"><label for="mqtt_user">MQTT username</label><input id="mqtt_user" class="input" placeholder="mqtt_user"></div>
+        <div class="field"><label for="mqtt_pass">Password (empty = keep current)</label><input id="mqtt_pass" class="input" type="password" placeholder="••••••••"></div>
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Home Assistant Auto-Discovery</span>
+            <label class="switch"><input type="checkbox" id="ha_discovery" checked><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <button type="button" class="btn primary" onclick="saveCfg()">Save &amp; reconnect</button>
+        <div class="msg-note" id="cfgMsg"></div>
+      </div>
+
+      <!-- Security & SSH -->
+      <div class="sheet-pane" id="pane-ssh">
+        <div class="field"><label for="web_cur_pass">Current Web UI password</label><input id="web_cur_pass" class="input" type="password" autocomplete="current-password" placeholder="Current password"></div>
+        <div class="field"><label for="web_new_pass">New Web UI password (min 8 chars)</label><input id="web_new_pass" class="input" type="password" autocomplete="new-password" placeholder="New password"></div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" onclick="changeWebPass()">Update Web password</button>
+          <button type="button" class="btn" onclick="doLogout()">Sign out</button>
+        </div>
+        <div class="msg-note" id="webPassMsg"></div>
+        <div class="sep-line"></div>
+        <div class="kv-list">
+          <div class="kv-item"><span class="kv-k">SSH server (Dropbear :22)</span><span class="kv-v" id="kvSsh">—</span></div>
+          <div class="kv-item"><span class="kv-k">Telnet (:23)</span><span class="kv-v" id="kvTelnet">—</span></div>
+        </div>
+        <div class="field"><label for="ssh_pass">New root SSH password</label><input id="ssh_pass" class="input" type="password" placeholder="Minimum 4 characters"></div>
+        <div class="field"><label for="ssh_key">SSH public key (authorized_keys)</label><input id="ssh_key" class="input mono" placeholder="ssh-ed25519 AAAA..."></div>
+        <div class="btn-stack">
+          <button type="button" class="btn primary" onclick="saveSSH(false)">Save SSH access</button>
+          <button type="button" class="btn danger btn-hold hidden" id="disableTelnetBtn">
+            <span>Disable Telnet</span>
+            <span class="btn-hold-hint">(hold 2s)</span>
+            <span class="btn-hold-fill" aria-hidden="true">Hold to disable Telnet…</span>
+          </button>
+        </div>
+        <div class="msg-note" id="sshMsg"></div>
+      </div>
+
+      <!-- Multi-Treat Throw Settings -->
+      <div class="sheet-pane" id="pane-throw">
+        <div class="info-box">Customize multi-treat throws (×2–×5): spread treats randomly within <strong>±max angle</strong> and add a fixed or random pause between each treat.</div>
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Random pan on multi-throw</span>
+            <label class="switch"><input type="checkbox" id="rndPanChk" onchange="saveThrowSettings()"><span class="switch-track"></span></label>
+          </div>
+          <div class="kv-item">
+            <span class="kv-k">Return to initial angle after throw</span>
+            <label class="switch"><input type="checkbox" id="rndReturnChk" onchange="saveThrowSettings()"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="range-head"><label for="rndOffsetRange">Max random angle offset</label><strong class="range-badge mono" id="rndOffsetVal">±45°</strong></div>
+          <input id="rndOffsetRange" class="range" type="range" min="15" max="135" step="5" value="45" oninput="$('rndOffsetVal').textContent='±'+this.value+'°';syncRange(this)" onchange="saveThrowSettings()">
+        </div>
+        <div class="sep-line"></div>
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Randomize delay between throws</span>
+            <label class="switch"><input type="checkbox" id="rndDelayChk" onchange="onDelayModeToggle()"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="range-head"><label for="delayMinRange" id="delayMinLbl">Delay between throws</label><strong class="range-badge mono" id="delayMinVal">0s</strong></div>
+          <input id="delayMinRange" class="range" type="range" min="0" max="30" step="1" value="0" oninput="onDelaySlider(true)" onchange="saveThrowSettings()">
+        </div>
+        <div class="field hidden" id="delayMaxWrap">
+          <div class="range-head"><label for="delayMaxRange">Max delay between throws</label><strong class="range-badge mono" id="delayMaxVal">0s</strong></div>
+          <input id="delayMaxRange" class="range" type="range" min="0" max="30" step="1" value="0" oninput="onDelaySlider(false)" onchange="saveThrowSettings()">
+        </div>
+      </div>
+
+      <!-- Bark Detection -->
+      <div class="sheet-pane" id="pane-bark">
+        <div class="info-box">Local 8 kHz acoustic bark detector (no cloud). Automatically mutes itself during call sounds, treat throws, and camera panning to avoid false alarms.</div>
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Enable bark detection</span>
+            <label class="switch"><input type="checkbox" id="barkChk" onchange="saveBark()"><span class="switch-track"></span></label>
+          </div>
+          <div class="kv-item"><span class="kv-k">Status</span><span class="kv-v" id="kvBarkState">—</span></div>
+          <div class="kv-item"><span class="kv-k">Barks today</span><span class="kv-v mono" id="kvBarkCount">0</span></div>
+        </div>
+        <div class="field">
+          <label>Sensitivity</label>
+          <div class="segmented" id="barkSensSeg" role="group" aria-label="Bark sensitivity" style="--idx:1;width:100%">
+            <button type="button" data-sens="low">Low</button>
+            <button type="button" class="active" data-sens="medium">Medium</button>
+            <button type="button" data-sens="high">High</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio -->
+      <div class="sheet-pane" id="pane-audio">
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Play sound before throwing</span>
+            <label class="switch"><input type="checkbox" id="throwSoundChk" onchange="saveSound()"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="callSoundSel">Selected call sound</label>
+          <select id="callSoundSel" class="select" onchange="saveSound()"></select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" onclick="callPet()">Test sound</button>
+          <button type="button" class="btn danger hidden" id="delSoundBtn" onclick="deleteSelectedSound()">Delete</button>
+        </div>
+        <div class="info-box">Add your own voice (automatically converted to 8 kHz WAV, max 10s).</div>
+        <input type="file" id="soundFile" accept="audio/*" class="hidden" onchange="uploadAudioFile(this)">
+        <div class="btn-stack">
+          <button type="button" class="btn" onclick="soundFile.click()">Import audio file</button>
+          <button type="button" class="btn" id="recCamBtn" onclick="recordFromCamera()">Record from camera (4s)</button>
+          <button type="button" class="btn hidden" id="recMicBtn" onclick="toggleBrowserMic()">Record from my mic</button>
+        </div>
+        <div class="msg-note" id="soundInfo"></div>
+      </div>
+
+      <!-- RTSP -->
+      <div class="sheet-pane" id="pane-rtsp">
+        <div class="info-box">Direct local streams for VLC, go2rtc, Frigate, Scrypted, and Home Assistant. Digest MD5 authentication protects port 554 on your LAN.</div>
+        <div class="kv-list">
+          <div class="kv-item">
+            <span class="kv-k">Require RTSP authentication (Digest MD5)</span>
+            <label class="switch"><input type="checkbox" id="rtspAuthChk"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="rtsp_user">RTSP username</label><input id="rtsp_user" class="input mono" placeholder="p301"></div>
+          <div class="field"><label for="rtsp_pass">Password</label><input id="rtsp_pass" class="input mono" placeholder="6+ chars"></div>
+        </div>
+        <button type="button" class="btn primary" onclick="saveRTSP()">Save &amp; reload RTSP</button>
+        <div class="msg-note" id="rtspMsg"></div>
+        <div class="sep-line"></div>
+        <div class="field">
+          <label>Main stream (1080p HD)</label>
+          <div class="copy-row"><code class="mono" id="rtspMainCode">—</code><button type="button" class="btn sm" id="btnCopyRtspMainSheet">Copy</button></div>
+        </div>
+        <div class="field">
+          <label>Sub stream (360p low-bandwidth)</label>
+          <div class="copy-row"><code class="mono" id="rtspSubCode">—</code><button type="button" class="btn sm" id="btnCopyRtspSubSheet">Copy</button></div>
+        </div>
+      </div>
+
+      <!-- OTA -->
+      <div class="sheet-pane" id="pane-ota">
+        <div class="info-box">Update checks run in your browser (the camera stays 100% cloud-free). The stock <code class="mono">mtd3</code> partition remains untouched.</div>
+        <div class="kv-list">
+          <div class="kv-item"><span class="kv-k">Current version</span><span class="kv-v mono" id="kvOtaVer">—</span></div>
+          <div class="kv-item"><span class="kv-k">Free space (mtd4 / conf)</span><span class="kv-v mono" id="kvOtaSpace">—</span></div>
+        </div>
+        <div class="field">
+          <label for="ghRepo">GitHub repository (online check)</label>
+          <div class="inline-row">
+            <input id="ghRepo" class="input mono" placeholder="owner/open-p301201">
+            <button type="button" class="btn" onclick="checkUpdates()">Check</button>
+          </div>
+        </div>
+        <div class="btn-stack hidden" id="updateActionRow">
+          <button type="button" class="btn primary" id="installOnlineBtn" onclick="installOnlineUpdate()">Install update</button>
+          <a class="ext-a" id="releaseLink" target="_blank" rel="noopener">View GitHub Release ↗</a>
+        </div>
+        <div class="msg-note" id="updateMsg"></div>
+        <input type="file" id="otaFile" accept=".zip" class="hidden" onchange="uploadOTA(this)">
+        <button type="button" class="dropzone" onclick="otaFile.click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <strong>Install local p301d.zip</strong>
+          <span class="row-sub">ZIP archive containing the p301d binary (max 2.5 MB)</span>
+        </button>
+        <div class="msg-note" id="otaMsg"></div>
+      </div>
+
+      <!-- Maintenance -->
+      <div class="sheet-pane" id="pane-maint">
+        <div class="info-box">Immediately switches back to the stock <strong>mtd3</strong> partition and reboots the camera. You can also hold the physical <strong>Reset button for 12 seconds</strong>.</div>
+        <button type="button" class="btn danger btn-hold" id="rollbackBtn">
+          <span>Restore stock firmware</span>
+          <span class="btn-hold-hint">(hold 2s)</span>
+          <span class="btn-hold-fill" aria-hidden="true">Hold to restore mtd3…</span>
+        </button>
+        <div class="msg-note" id="maintMsg"></div>
+      </div>
+
+      <!-- About & Sensors -->
+      <div class="sheet-pane" id="pane-about">
+        <div class="kv-list">
+          <div class="kv-item"><span class="kv-k">Firmware</span><span class="kv-v mono" id="kvFw">—</span></div>
+          <div class="kv-item"><span class="kv-k">Microcontroller (MCU)</span><span class="kv-v mono" id="kvMcu">—</span></div>
+          <div class="kv-item"><span class="kv-k">Home Assistant (ESPHome)</span><span class="kv-v" id="kvEsp">—</span></div>
+          <div class="kv-item"><span class="kv-k">MQTT broker</span><span class="kv-v" id="kvMqtt">—</span></div>
+          <div class="kv-item"><span class="kv-k">Lens cover</span><span class="kv-v" id="kvLens">—</span></div>
+          <div class="kv-item"><span class="kv-k">Food lid</span><span class="kv-v" id="kvCover">—</span></div>
+          <div class="kv-item"><span class="kv-k">Light sensor</span><span class="kv-v mono" id="kvLight">—</span></div>
+          <div class="kv-item"><span class="kv-k">Treats today</span><span class="kv-v mono" id="kvThrows">—</span></div>
+          <div class="kv-item"><span class="kv-k">Barks today</span><span class="kv-v mono" id="kvBarksAbout">—</span></div>
+          <div class="kv-item"><span class="kv-k">Horizontal angle</span><span class="kv-v mono" id="kvAngle">—</span></div>
+          <div class="kv-item"><span class="kv-k">Free flash (mtd4 / conf)</span><span class="kv-v mono" id="kvFlash">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-overlay hidden" id="authOverlay">
+  <form class="auth-card" id="authForm" onsubmit="submitAuth(event)">
+    <div class="auth-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="7.2" cy="9.2" r="2.1"/><circle cx="11.4" cy="6.6" r="2.2"/><circle cx="16.2" cy="7.9" r="2.1"/><circle cx="18.6" cy="12.2" r="1.9"/><path d="M12.2 11.4c-3.1 0-5.4 2.4-5.4 4.8 0 1.6 1.2 2.6 2.8 2.6 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c1.6 0 2.8-1 2.8-2.6 0-2.4-2.3-4.8-5.4-4.8z"/></svg>
+      </div>
+      <div>
+        <h2 id="authTitle">Sign in to Open-P301201</h2>
+        <p id="authSub">Local camera control panel</p>
+      </div>
+    </div>
+    <div class="info-box hidden" id="authSetupHint">Create an admin password (8+ chars). This also enables RTSP Digest authentication and Home Assistant ESPHome Noise encryption automatically.</div>
+    <div class="field">
+      <label for="authPass">Admin password</label>
+      <input id="authPass" class="input" type="password" autocomplete="current-password" placeholder="Enter password" required>
+    </div>
+    <div class="field hidden" id="authConfirmWrap">
+      <label for="authPass2">Confirm password</label>
+      <input id="authPass2" class="input" type="password" autocomplete="new-password" placeholder="Repeat password">
+    </div>
+    <button type="submit" class="btn primary" id="authSubmitBtn">Sign in</button>
+    <div class="auth-err" id="authErr"></div>
+    <div class="msg-note" id="authFoot">Forgot password? Hold the rear Reset button for 5–9 seconds (or clear web_auth_hash via SSH).</div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function showToast(m){
+  const t=$('toast'); t.textContent=m; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+function copyText(str){
+  if(!str) return Promise.resolve(false);
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(str).then(()=>true).catch(()=>fallbackCopy(str));
+  }
+  return Promise.resolve(fallbackCopy(str));
+}
+function fallbackCopy(str){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=str; ta.style.cssText='position:fixed;opacity:0;pointer-events:none';
+    document.body.appendChild(ta); ta.select();
+    const ok=document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  }catch(e){return false;}
+}
+
+/* ---------- Navigation Tabs ---------- */
+let curTab='camera';
+function setTab(tab){
+  const next=tab==='settings'?'settings':'camera';
+  const changed=next!==curTab;
+  curTab=next;
+  const idx=curTab==='settings'?'1':'0';
+  $('desktopNav').style.setProperty('--idx',idx);
+  $('mobileNav').style.setProperty('--idx',idx);
+  $('viewCamera').classList.toggle('active',curTab==='camera');
+  $('viewSettings').classList.toggle('active',curTab==='settings');
+  document.querySelectorAll('[data-tab]').forEach(b=>{
+    const on=b.dataset.tab===curTab;
+    b.classList.toggle('active',on);
+    if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  if(changed) window.scrollTo({top:0,behavior:'instant'});
+  if(location.hash!==(curTab==='settings'?'#settings':'')){
+    history.replaceState(null,'',curTab==='settings'?'#settings':location.pathname);
+  }
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+if(location.hash==='#settings') setTab('settings');
+
+/* ---------- API Helper & Auth Gate ---------- */
+const H_CSRF={'X-Requested-With':'p301d'};
+let authReady=false, authConfigured=true, espKeyVal='';
+
+function showAuthGate(configured){
+  authReady=false;
+  authConfigured=!!configured;
+  $('camImg').removeAttribute('src');
+  $('authOverlay').classList.remove('hidden');
+  $('authErr').textContent='';
+  $('authPass').value='';
+  $('authPass2').value='';
+  if(configured){
+    $('authTitle').textContent='Sign in to Open-P301201';
+    $('authSub').textContent='Local camera control panel';
+    $('authSetupHint').classList.add('hidden');
+    $('authConfirmWrap').classList.add('hidden');
+    $('authSubmitBtn').textContent='Sign in';
+    $('authFoot').classList.remove('hidden');
+  }else{
+    $('authTitle').textContent='Set Admin Password';
+    $('authSub').textContent='First-time security setup';
+    $('authSetupHint').classList.remove('hidden');
+    $('authConfirmWrap').classList.remove('hidden');
+    $('authSubmitBtn').textContent='Lock & unlock camera';
+    $('authFoot').classList.add('hidden');
+  }
+  setTimeout(()=>$('authPass').focus(),40);
+}
+
+function enterApp(){
+  authReady=true;
+  authConfigured=true;
+  $('authOverlay').classList.add('hidden');
+  $('camImg').src='/mjpeg?t='+Date.now();
+  loadCfg();
+  refresh().then(()=>schedulePoll());
+}
+
+async function checkAuthBoot(){
+  try{
+    const r=await fetch('/api/auth/state');
+    if(!r.ok){enterApp();return;}
+    const j=await r.json();
+    if(j.authenticated){enterApp();}
+    else{showAuthGate(!!j.configured);}
+  }catch(e){showAuthGate(true);}
+}
+
+async function submitAuth(ev){
+  ev.preventDefault();
+  const pw=$('authPass').value;
+  $('authErr').textContent='';
+  if(!authConfigured){
+    if(pw.length<8){$('authErr').textContent='Password must be at least 8 characters.';return;}
+    if(pw!==$('authPass2').value){$('authErr').textContent='Passwords do not match.';return;}
+  }
+  $('authSubmitBtn').disabled=true;
+  try{
+    const ep=authConfigured?'/api/auth/login':'/api/auth/setup';
+    const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json',...H_CSRF},body:JSON.stringify({password:pw})});
+    const j=await r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));
+    if(r.ok && j.ok){
+      enterApp();
+      showToast(authConfigured?'Signed in':'Security enabled');
+    }else{
+      $('authErr').textContent=j.error||('HTTP '+r.status);
+    }
+  }catch(e){$('authErr').textContent='Network error';}
+  finally{$('authSubmitBtn').disabled=false;}
+}
+
+async function doLogout(){
+  try{await fetch('/api/auth/logout',{method:'POST',headers:H_CSRF});}catch(e){}
+  closeSheet();
+  showAuthGate(true);
+}
+
+async function changeWebPass(){
+  const cur=$('web_cur_pass').value, nw=$('web_new_pass').value;
+  if(nw.length<8){$('webPassMsg').textContent='New password must be at least 8 characters.';return;}
+  const r=await fetch('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json',...H_CSRF},body:JSON.stringify({current_password:cur,new_password:nw})});
+  const j=await r.json().catch(()=>({ok:false,error:'invalid response'}));
+  $('web_cur_pass').value=''; $('web_new_pass').value='';
+  $('webPassMsg').textContent=j.ok?'Web password updated (other sessions signed out).':('Error: '+(j.error||'failed'));
+  if(j.ok) showToast('Web password updated');
+}
+
+async function saveRTSP(){
+  const enabled=$('rtspAuthChk').checked, username=$('rtsp_user').value.trim(), password=$('rtsp_pass').value;
+  $('rtspMsg').textContent='Updating prudynt…';
+  const r=await api('/api/rtsp',{enabled,username,password},true);
+  $('rtspMsg').textContent=r.ok?'RTSP settings applied & prudynt reloaded.':('Error: '+(r.error||'failed'));
+  if(r.ok) showToast('RTSP updated');
+}
+
+async function saveESPHome(regenerate){
+  if(regenerate && !confirm('Regenerate ESPHome encryption key? Home Assistant will need the new key.')) return;
+  const enabled=$('espNoiseChk').checked;
+  const r=await api('/api/esphome',{enabled,regenerate},true);
+  $('espMsg').textContent=r.ok?(enabled?'ESPHome Noise encryption active.':'ESPHome encryption disabled (plaintext).'):('Error: '+(r.error||'failed'));
+  if(r.ok) showToast(regenerate?'ESPHome key rotated':'ESPHome updated');
+}
+
+async function copyESPKey(){
+  if(!espKeyVal){showToast('No key configured');return;}
+  await copyText(espKeyVal);
+  showToast('Encryption key copied');
+}
+
+let curBarkSens='medium';
+const barkSensList=['low','medium','high'];
+function saveBark(sensOverride){
+  if(sensOverride) curBarkSens=sensOverride;
+  api('/api/bark',{enabled:$('barkChk').checked,sensitivity:curBarkSens});
+}
+document.querySelectorAll('#barkSensSeg button').forEach(b=>b.addEventListener('click',()=>{
+  curBarkSens=b.dataset.sens;
+  const idx=Math.max(0,barkSensList.indexOf(curBarkSens));
+  $('barkSensSeg').style.setProperty('--idx',String(idx));
+  document.querySelectorAll('#barkSensSeg button').forEach((x,i)=>x.classList.toggle('active',i===idx));
+  saveBark(curBarkSens);
+}));
+function syncRange(el){
+  if(!el) return;
+  const mn=Number(el.min)||0, mx=Number(el.max)||100, v=Number(el.value)||0;
+  const pct=mx>mn?Math.max(0,Math.min(100,((v-mn)/(mx-mn))*100)):0;
+  el.style.setProperty('--pct',pct.toFixed(1)+'%');
+}
+function onDelayModeToggle(){
+  const rnd=$('rndDelayChk').checked;
+  $('delayMaxWrap').classList.toggle('hidden',!rnd);
+  $('delayMinLbl').textContent=rnd?'Min delay between throws':'Delay between throws';
+  const mn=Number($('delayMinRange').value)||0;
+  let mx=Number($('delayMaxRange').value)||0;
+  if(rnd && mx<=mn){mx=Math.min(30,mn+3);$('delayMaxRange').value=String(mx);$('delayMaxVal').textContent=mx+'s';}
+  if(!rnd){$('delayMaxRange').value=String(mn);$('delayMaxVal').textContent=mn+'s';}
+  syncRange($('delayMinRange'));
+  syncRange($('delayMaxRange'));
+  saveThrowSettings();
+}
+function onDelaySlider(isMin){
+  let mn=Number($('delayMinRange').value)||0;
+  let mx=Number($('delayMaxRange').value)||0;
+  if(!$('rndDelayChk').checked){mx=mn;$('delayMaxRange').value=String(mx);}
+  else if(isMin && mx<mn){mx=mn;$('delayMaxRange').value=String(mx);}
+  else if(!isMin && mn>mx){mn=mx;$('delayMinRange').value=String(mn);}
+  $('delayMinVal').textContent=mn+'s';
+  $('delayMaxVal').textContent=mx+'s';
+  syncRange($('delayMinRange'));
+  syncRange($('delayMaxRange'));
+}
+function saveThrowSettings(){
+  const mn=Number($('delayMinRange').value)||0;
+  const mx=$('rndDelayChk').checked?Math.max(mn,Number($('delayMaxRange').value)||0):mn;
+  api('/api/throw_settings',{
+    random_pan_enabled:$('rndPanChk').checked,
+    random_pan_max_offset:Number($('rndOffsetRange').value)||45,
+    random_pan_return:$('rndReturnChk').checked,
+    throw_delay_min_sec:mn,
+    throw_delay_max_sec:mx
+  });
+}
+
+async function api(url,body,doRef=true){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...H_CSRF},body:JSON.stringify(body)});
+  if(r.status===401||r.status===403){
+    const j=await r.json().catch(()=>({}));
+    if(j.error==='authentication required'||j.error==='setup required'){showAuthGate(r.status===401);return j;}
+  }
+  const j=await r.json().catch(()=>({}));
+  if(doRef) refresh();
+  return j;
+}
+
+/* ---------- State ---------- */
+let curAngle=135, throwQty=1, throwLock=false, throwActiveNow=false, foodCoverOpen=false;
+let curNightMode='auto', rtspMain='', rtspSub='', currentFW='', pendingUpdate=null, customSounds=[];
+const nightModes=['auto','day','night'];
+const nightLabels={auto:'Auto',day:'Day',night:'Night'};
+
+function updateAngleUI(ang,moving){
+  curAngle=Math.max(0,Math.min(270,Math.round(ang)));
+  $('angleVal').textContent=curAngle+'°';
+  $('angleBadge').classList.toggle('moving',!!moving);
+  const deg=((curAngle-135)/135)*78;
+  $('panNeedle').style.transform=`rotate(${deg.toFixed(1)}deg)`;
+  document.querySelectorAll('.preset-chip').forEach(c=>{
+    c.classList.toggle('active',Math.abs(Number(c.dataset.angle)-curAngle)<=10);
+  });
+}
+
+/* ---------- Throw & Qty ---------- */
+const qtyPills=Array.from(document.querySelectorAll('.qty-pill'));
+function getThrowIdleText(){return throwQty===1?'Throw a treat':`Throw ${throwQty} treats`;}
+qtyPills.forEach((p,idx)=>{
+  p.addEventListener('click',()=>{
+    throwQty=Number(p.dataset.qty)||1;
+    $('qtyRow').style.setProperty('--idx',String(idx));
+    qtyPills.forEach(x=>{const a=x===p;x.classList.toggle('active',a);x.setAttribute('aria-pressed',a?'true':'false');});
+    if(!throwLock) $('throwLabel').textContent=getThrowIdleText();
+  });
+});
+
+$('throwBtn').addEventListener('click',async()=>{
+  if(throwActiveNow){
+    $('throwLabel').textContent='Cancelling…';
+    await api('/api/throw/cancel',{},true);
+    showToast('Multi-throw cancelled');
+    return;
+  }
+  if(throwLock||foodCoverOpen) return;
+  throwLock=true;
+  if(throwQty>1) bumpFastPoll(16000);
+  const btn=$('throwBtn'); btn.disabled=true;
+  $('throwLabel').textContent='Throwing…';
+  try{
+    const r=await api('/api/throw',{count:throwQty},true);
+    if(r.ok && r.async){
+      throwActiveNow=true;
+      throwLock=false;
+      btn.disabled=false;
+      bumpFastPoll(30000);
+      showToast(`Throwing ${throwQty} treats…`);
+      return;
+    }
+    if(r.ok){
+      btn.classList.add('is-done','throwing');
+      $('throwLabel').textContent=throwQty===1?'Treat thrown':`${throwQty} treats thrown`;
+      $('counterChip').classList.add('bump');
+      setTimeout(()=>$('counterChip').classList.remove('bump'),260);
+      showToast(throwQty===1?'Treat thrown!':`${throwQty} treats thrown!`);
+    }else{
+      btn.classList.add('is-err');
+      $('throwLabel').textContent='Throw failed';
+      showToast('Failed: '+(r.result||'error'));
+    }
+  }catch(e){
+    btn.classList.add('is-err');
+    $('throwLabel').textContent='Network error';
+    showToast('Network error');
+  }
+  setTimeout(()=>{
+    btn.classList.remove('is-done','is-err','throwing');
+    btn.disabled=foodCoverOpen;
+    $('throwLabel').textContent=getThrowIdleText();
+    throwLock=false;
+  },950);
+});
+
+/* ---------- 1-Axis Horizontal Pan (Live Tracking + Hold + Tap Nudge + Center + Presets) ---------- */
+let holding=false, holdDir=null, holdStart=0, fastPollUntil=0, ptzMovingNow=false, pollTimer=null;
+function bumpFastPoll(ms){
+  const until=Date.now()+ms;
+  if(until>fastPollUntil) fastPollUntil=until;
+  schedulePoll(180);
+}
+function schedulePoll(overrideMs){
+  clearTimeout(pollTimer);
+  if(!authReady) return;
+  const delay=overrideMs!==undefined?overrideMs:((holding||ptzMovingNow||throwActiveNow||Date.now()<fastPollUntil)?250:3000);
+  pollTimer=setTimeout(async()=>{await refresh();schedulePoll();},delay);
+}
+function ptz(action,angle=0){
+  if(action==='angle'){
+    $('angleBadge').classList.add('moving');
+    bumpFastPoll(6500);
+  }else if(action==='left'||action==='right'){
+    bumpFastPoll(8000);
+  }else if(action==='stop'){
+    bumpFastPoll(1600);
+  }
+  api('/api/ptz',{action,angle},false);
+}
+function startHold(dir,btn){
+  holding=true; holdDir=dir; holdStart=Date.now();
+  btn.classList.add('holding');
+  $('angleBadge').classList.add('moving');
+  ptz(dir);
+}
+function stopHold(allowTap){
+  if(!holding) return;
+  const elapsed=Date.now()-holdStart;
+  const dir=holdDir;
+  holding=false; holdDir=null;
+  $('btnLeft').classList.remove('holding');
+  $('btnRight').classList.remove('holding');
+  if(allowTap && elapsed<180 && dir){
+    const target=Math.max(0,Math.min(270,Math.round(curAngle+(dir==='left'?-15:15))));
+    ptz('angle',target);
+  }else{
+    ptz('stop');
+  }
+}
+$('btnLeft').addEventListener('pointerdown',e=>{e.preventDefault();startHold('left',$('btnLeft'));});
+$('btnLeft').addEventListener('pointerup',()=>stopHold(true));
+$('btnLeft').addEventListener('pointerleave',()=>stopHold(false));
+$('btnLeft').addEventListener('pointercancel',()=>stopHold(false));
+$('btnRight').addEventListener('pointerdown',e=>{e.preventDefault();startHold('right',$('btnRight'));});
+$('btnRight').addEventListener('pointerup',()=>stopHold(true));
+$('btnRight').addEventListener('pointerleave',()=>stopHold(false));
+$('btnRight').addEventListener('pointercancel',()=>stopHold(false));
+$('btnCenter').addEventListener('click',()=>{ptz('angle',135);showToast('Centering · 135°');});
+document.querySelectorAll('.preset-chip').forEach(c=>c.addEventListener('click',()=>{
+  const a=Number(c.dataset.angle); ptz('angle',a); showToast('Position '+a+'°');
+}));
+
+/* ---------- Video Overlay Controls ---------- */
+async function callPet(){
+  $('btnCall').classList.add('active');
+  const r=await api('/api/call',{},false);
+  showToast(r.ok===false?('Error: '+(r.error||'audio')):'Call sound played');
+  setTimeout(()=>$('btnCall').classList.remove('active'),900);
+}
+$('btnCall').addEventListener('click',callPet);
+
+function setNightMode(mode){
+  curNightMode=mode;
+  const idx=Math.max(0,nightModes.indexOf(mode));
+  $('nightSeg').style.setProperty('--idx',String(idx));
+  document.querySelectorAll('#nightSeg button').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  $('nightLabel').textContent=nightLabels[mode]||'Auto';
+  $('btnNight').classList.toggle('active',mode==='night');
+  api('/api/night',{mode});
+  showToast('Night vision: '+(nightLabels[mode]||mode));
+}
+$('btnNight').addEventListener('click',()=>{
+  const next=nightModes[(nightModes.indexOf(curNightMode)+1)%nightModes.length];
+  setNightMode(next);
+});
+document.querySelectorAll('#nightSeg button').forEach(b=>b.addEventListener('click',()=>setNightMode(b.dataset.mode)));
+
+$('btnFs').addEventListener('click',()=>{
+  const st=$('videoStage');
+  if(!document.fullscreenElement && st.requestFullscreen) st.requestFullscreen().catch(()=>{});
+  else if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+});
+
+/* ---------- Stream Copy Shortcuts ---------- */
+const checkIcon='<polyline points="20 6 9 17 4 12"/>';
+function wireCopyChip(btn,getUrl,label){
+  const svg=btn.querySelector('svg'), orig=svg?svg.innerHTML:'';
+  btn.addEventListener('click',async()=>{
+    const u=getUrl();
+    if(!u){showToast('Stream unavailable');return;}
+    await copyText(u);
+    btn.classList.add('copied');
+    if(svg) svg.innerHTML=checkIcon;
+    showToast(label+' copied');
+    setTimeout(()=>{btn.classList.remove('copied'); if(svg) svg.innerHTML=orig;},1200);
+  });
+}
+wireCopyChip($('btnCopyRtspMain'),()=>rtspMain,'RTSP 1080p');
+wireCopyChip($('btnCopyRtspSub'),()=>rtspSub,'RTSP 360p');
+$('btnCopyRtspMainSheet').addEventListener('click',async()=>{await copyText(rtspMain);showToast('RTSP 1080p copied');});
+$('btnCopyRtspSubSheet').addEventListener('click',async()=>{await copyText(rtspSub);showToast('RTSP 360p copied');});
+
+/* ---------- LED Toggle ---------- */
+$('ledToggle').addEventListener('change',()=>{
+  const on=$('ledToggle').checked;
+  $('ledSub').textContent=on?'On (front panel)':'Off (stealth mode)';
+  api('/api/led',{on});
+  showToast(on?'LED on':'LED off');
+});
+
+/* ---------- Hold-to-Confirm (1.8s) ---------- */
+function bindHoldToConfirm(btn,onConfirm){
+  const HOLD_MS=1800; let timer=null, locked=false;
+  function start(e){
+    if(locked) return;
+    if(e.type==='keydown' && e.key!==' ' && e.key!=='Enter') return;
+    if(e.type==='keydown' && e.repeat) return;
+    if(e.type==='pointerdown' && e.button!==0) return;
+    e.preventDefault();
+    btn.classList.add('holding');
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      locked=true; btn.classList.remove('holding'); btn.classList.add('confirmed');
+      const fill=btn.querySelector('.btn-hold-fill'); if(fill) fill.textContent='Confirmed ✓';
+      onConfirm(()=>{locked=false; btn.classList.remove('confirmed');});
+    },HOLD_MS);
+  }
+  function cancel(){if(locked) return; clearTimeout(timer); timer=null; btn.classList.remove('holding');}
+  btn.addEventListener('pointerdown',start); btn.addEventListener('pointerup',cancel);
+  btn.addEventListener('pointerleave',cancel); btn.addEventListener('pointercancel',cancel);
+  btn.addEventListener('keydown',start); btn.addEventListener('keyup',cancel); btn.addEventListener('blur',cancel);
+}
+
+bindHoldToConfirm($('disableTelnetBtn'),reset=>saveSSH(true,reset));
+bindHoldToConfirm($('rollbackBtn'),reset=>doRollback(reset));
+
+/* ---------- Swipeable Bottom Sheet ---------- */
+const backdrop=$('sheetBackdrop'), sheetPanel=$('sheetPanel'), dragZone=$('sheetDragZone');
+function openSheet(paneId,title){
+  $('sheetTitle').textContent=title;
+  document.querySelectorAll('.sheet-pane').forEach(p=>p.classList.toggle('active',p.id===paneId));
+  sheetPanel.style.transform=''; sheetPanel.classList.remove('dragging');
+  backdrop.classList.add('open'); backdrop.setAttribute('aria-hidden','false');
+}
+function closeSheet(){
+  sheetPanel.classList.remove('dragging'); sheetPanel.style.transform='';
+  backdrop.classList.remove('open'); backdrop.setAttribute('aria-hidden','true');
+}
+document.querySelectorAll('[data-open-sheet]').forEach(r=>r.addEventListener('click',()=>openSheet(r.dataset.openSheet,r.dataset.sheetTitle)));
+$('sheetClose').addEventListener('click',closeSheet);
+backdrop.addEventListener('click',e=>{if(e.target===backdrop) closeSheet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeSheet();});
+
+let dragging=false, dragStartY=0, dragStartT=0, dragDy=0;
+dragZone.addEventListener('pointerdown',e=>{
+  if(window.innerWidth>=860 || e.target.closest('#sheetClose')) return;
+  dragging=true; dragStartY=e.clientY; dragStartT=Date.now(); dragDy=0;
+  sheetPanel.classList.add('dragging');
+  try{dragZone.setPointerCapture(e.pointerId);}catch(_){}
+});
+dragZone.addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  const raw=e.clientY-dragStartY;
+  dragDy=raw>=0?raw:raw*0.18;
+  sheetPanel.style.transform=`translateY(${dragDy.toFixed(1)}px)`;
+});
+function endDrag(){
+  if(!dragging) return;
+  dragging=false; sheetPanel.classList.remove('dragging');
+  const v=dragDy/Math.max(1,Date.now()-dragStartT);
+  if(dragDy>90 || v>0.11) closeSheet(); else sheetPanel.style.transform='';
+}
+dragZone.addEventListener('pointerup',endDrag);
+dragZone.addEventListener('pointercancel',endDrag);
+
+/* ---------- Settings Actions (Real Endpoints) ---------- */
+async function loadCfg(){
+  try{
+    const c=await (await fetch('/api/config')).json();
+    $('mqtt_host').value=c.mqtt_host||'';
+    $('mqtt_port').value=c.mqtt_port||1883;
+    $('mqtt_user').value=c.mqtt_user||'';
+    $('mqtt_prefix').value=c.mqtt_prefix||'open_p301201';
+    $('ha_discovery').checked=c.ha_discovery!==false;
+  }catch(e){}
+}
+async function saveCfg(){
+  const body={
+    mqtt_host:$('mqtt_host').value.trim(),
+    mqtt_port:+$('mqtt_port').value||1883,
+    mqtt_user:$('mqtt_user').value.trim(),
+    mqtt_pass:$('mqtt_pass').value,
+    mqtt_prefix:$('mqtt_prefix').value.trim()||'open_p301201',
+    ha_discovery:$('ha_discovery').checked
+  };
+  await api('/api/config',body);
+  $('mqtt_pass').value='';
+  $('cfgMsg').textContent='Configuration saved to /mnt/conf/p301d.json';
+  showToast('MQTT saved');
+}
+async function saveWifi(reconnect){
+  const ssid=$('wifi_ssid').value.trim(), psk=$('wifi_psk').value;
+  if(!ssid){$('wifiMsg').textContent='SSID is required.';return;}
+  if(reconnect && !confirm('Apply Wi-Fi credentials and reconnect the camera now?')) return;
+  const r=await api('/api/wifi',{ssid,psk,reconnect},false);
+  $('wifi_psk').value='';
+  $('wifiMsg').textContent=r.ok?(reconnect?'Reconnecting to Wi-Fi…':'Wi-Fi saved (active on next reboot)'):('Error: '+(r.error||'failed'));
+  showToast(r.ok?(reconnect?'Reconnecting Wi-Fi…':'Wi-Fi saved'):'Wi-Fi error');
+}
+async function saveSSH(disableTelnet,resetHold){
+  const r=await api('/api/ssh',{password:$('ssh_pass').value,authorized_key:$('ssh_key').value.trim(),disable_telnet:disableTelnet});
+  $('ssh_pass').value=''; $('ssh_key').value='';
+  $('sshMsg').textContent=r.ok?(disableTelnet?'Telnet disabled, SSH active.':'SSH access updated.'):('Error: '+(r.error||'failed'));
+  showToast(r.ok?(disableTelnet?'Telnet disabled':'SSH updated'):('Error: '+(r.error||'failed')));
+  if(!r.ok && resetHold) resetHold();
+}
+async function doRollback(resetHold){
+  try{
+    const r=await fetch('/api/rollback',{method:'POST',headers:H_CSRF});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    $('maintMsg').textContent='Rebooting into stock firmware (mtd3)…';
+    showToast('Restoring stock mtd3…');
+  }catch(e){
+    $('maintMsg').textContent='Error: '+e.message;
+    if(resetHold) resetHold();
+  }
+}
+
+/* ---------- GitHub & Local OTA ---------- */
+// Pure-JS SHA-256: crypto.subtle is unavailable on plain-HTTP (non-secure) origins like http://<camera-ip>
+function sha256Hex(data){
+  const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const n=data.length, padLen=((n+9+63)>>6)<<6, m=new Uint8Array(padLen);
+  m.set(data); m[n]=0x80;
+  const dv=new DataView(m.buffer);
+  dv.setUint32(padLen-8,Math.floor(n/0x20000000)); dv.setUint32(padLen-4,(n<<3)>>>0);
+  const W=new Uint32Array(64), rotr=(x,r)=>(x>>>r)|(x<<(32-r));
+  for(let off=0;off<padLen;off+=64){
+    for(let i=0;i<16;i++) W[i]=dv.getUint32(off+i*4);
+    for(let i=16;i<64;i++){
+      const a=W[i-15], b=W[i-2];
+      W[i]=(W[i-16]+(rotr(a,7)^rotr(a,18)^(a>>>3))+W[i-7]+(rotr(b,17)^rotr(b,19)^(b>>>10)))>>>0;
+    }
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const t1=(h+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0;
+      const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))>>>0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    H[0]+=a; H[1]+=b; H[2]+=c; H[3]+=d; H[4]+=e; H[5]+=f; H[6]+=g; H[7]+=h;
+  }
+  return Array.from(H,x=>x.toString(16).padStart(8,'0')).join('');
+}
+const REPO_RE=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const isSafeHTTPS=u=>typeof u==='string'&&/^https:\/\/[A-Za-z0-9.-]+\//.test(u);
+async function checkUpdates(){
+  const repo=($('ghRepo').value||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
+  if(!REPO_RE.test(repo)){$('updateMsg').textContent='Enter a valid GitHub repository (e.g. owner/open-p301201).';return;}
+  localStorage.setItem('open_p301201_repo',repo);
+  $('updateMsg').textContent='Checking GitHub releases…';
+  $('updateActionRow').classList.add('hidden');
+  pendingUpdate=null;
+  const [owner,name]=repo.split('/');
+  try{
+    const pr=await fetch('https://'+owner.toLowerCase()+'.github.io/'+name+'/latest.json?t='+Date.now());
+    if(pr.ok){
+      const j=await pr.json();
+      showUpdateResult(j.version,j.zip_url,j.release_url||('https://github.com/'+repo+'/releases/latest'),true,j.sha256);
+      return;
+    }
+  }catch(e){}
+  try{
+    const ar=await fetch('https://api.github.com/repos/'+repo+'/releases/latest');
+    if(!ar.ok) throw new Error('HTTP '+ar.status);
+    const j=await ar.json();
+    const asset=(j.assets||[]).find(a=>a.name==='p301d.zip');
+    showUpdateResult(j.tag_name,asset?asset.browser_download_url:'',j.html_url,false);
+  }catch(e){$('updateMsg').textContent='Unable to reach GitHub ('+e.message+')';}
+}
+function showUpdateResult(latestVer,zipUrl,relUrl,corsDirect,sha256){
+  if(!latestVer){$('updateMsg').textContent='No release published yet.';return;}
+  const norm=v=>(v||'').replace(/^v/i,'').trim();
+  $('releaseLink').href=isSafeHTTPS(relUrl)?relUrl:'#';
+  if(norm(latestVer)===norm(currentFW)){
+    $('updateMsg').textContent='Your firmware is up to date ('+currentFW+').';
+    return;
+  }
+  $('updateMsg').textContent='New version available: '+latestVer+' (current: '+currentFW+')';
+  $('updateActionRow').classList.remove('hidden');
+  const shaOK=typeof sha256==='string'&&/^[0-9a-f]{64}$/i.test(sha256);
+  if(corsDirect && isSafeHTTPS(zipUrl) && shaOK){
+    pendingUpdate={version:latestVer,zipUrl,sha256:sha256.toLowerCase()};
+    $('installOnlineBtn').classList.remove('hidden');
+    $('installOnlineBtn').textContent='Install '+latestVer+' in 1 click';
+  }else{
+    $('installOnlineBtn').classList.add('hidden');
+    if(isSafeHTTPS(zipUrl)) $('updateMsg').textContent+=' — Download p301d.zip and use the local installer below.';
+  }
+}
+async function installOnlineUpdate(){
+  if(!pendingUpdate) return;
+  if(!confirm('Download and install '+pendingUpdate.version+' on the camera?')) return;
+  $('otaMsg').textContent='Downloading '+pendingUpdate.version+'…';
+  try{
+    const r=await fetch(pendingUpdate.zipUrl);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const buf=await r.arrayBuffer();
+    const digest=sha256Hex(new Uint8Array(buf));
+    if(digest!==pendingUpdate.sha256) throw new Error('SHA-256 mismatch, download rejected');
+    $('otaMsg').textContent='Uploading to camera ('+Math.round(buf.byteLength/1024)+' KB)…';
+    const up=await fetch('/api/ota',{method:'POST',headers:{'Content-Type':'application/zip',...H_CSRF},body:buf});
+    const j=await up.json().catch(()=>({ok:false,error:'invalid response'}));
+    if(j.ok){$('otaMsg').textContent=pendingUpdate.version+' installed! Restarting (8s)…';showToast('Update installed · restarting');setTimeout(()=>location.reload(),8000);}
+    else{$('otaMsg').textContent='Error: '+(j.error||'OTA failed');}
+  }catch(e){$('otaMsg').textContent='Error: '+e.message;}
+}
+async function uploadOTA(input){
+  const f=input.files&&input.files[0]; input.value='';
+  if(!f) return;
+  if(!confirm('Install "'+f.name+'" ('+Math.round(f.size/1024)+' KB) and restart p301d?')) return;
+  $('otaMsg').textContent='Uploading and verifying ELF/ZIP…';
+  try{
+    const r=await fetch('/api/ota',{method:'POST',headers:{'Content-Type':'application/zip',...H_CSRF},body:await f.arrayBuffer()});
+    const j=await r.json().catch(()=>({ok:false,error:'invalid response'}));
+    if(j.ok){$('otaMsg').textContent='Update installed! Restarting p301d (8s)…';showToast('Update installed · restarting');setTimeout(()=>location.reload(),8000);}
+    else{$('otaMsg').textContent='Error: '+(j.error||'OTA failed');}
+  }catch(e){$('otaMsg').textContent='Error: '+e.message;}
+}
+
+/* ---------- Custom Sounds (WAV 8kHz / Camera Mic / Browser Mic) ---------- */
+function saveSound(){
+  api('/api/sound',{throw_sound_enabled:$('throwSoundChk').checked,call_sound:$('callSoundSel').value});
+  updateDeleteBtn();
+}
+function updateDeleteBtn(){
+  $('delSoundBtn').classList.toggle('hidden',!customSounds.includes($('callSoundSel').value));
+}
+function encodeWAV8k(samples){
+  const maxN=Math.min(samples.length,8000*10);
+  const buf=new ArrayBuffer(44+maxN*2), v=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  let peak=0.001; for(let i=0;i<maxN;i++) peak=Math.max(peak,Math.abs(samples[i]));
+  const gain=peak>0.05?Math.min(1.0,0.9/peak):1.0;
+  ws(0,'RIFF');v.setUint32(4,36+maxN*2,true);ws(8,'WAVE');
+  ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  ws(36,'data');v.setUint32(40,maxN*2,true);
+  for(let i=0;i<maxN;i++){const s=Math.max(-1,Math.min(1,samples[i]*gain));v.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
+  return new Uint8Array(buf);
+}
+async function resampleTo8kWAV(ab){
+  const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+  const dec=await ctx.decodeAudioData(ab.slice(0));
+  const dur=Math.min(dec.duration,10.0);
+  const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(dur*8000)),8000);
+  const src=off.createBufferSource(); src.buffer=dec; src.connect(off.destination); src.start(0);
+  const ren=await off.startRendering(); try{ctx.close();}catch(e){}
+  return encodeWAV8k(ren.getChannelData(0));
+}
+async function sendWAVBytes(name,wav){
+  const r=await fetch('/api/sound/upload?name='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'audio/wav',...H_CSRF},body:wav});
+  const j=await r.json().catch(()=>({ok:false,error:'invalid response'}));
+  if(j.ok){$('soundInfo').textContent='Sound "'+j.name+'" saved and selected.';showToast('Sound saved');refresh();}
+  else{$('soundInfo').textContent='Error: '+(j.error||'upload failed');}
+}
+async function uploadAudioFile(input){
+  const f=input.files&&input.files[0]; input.value=''; if(!f) return;
+  try{$('soundInfo').textContent='Converting to 8 kHz (max 10s)…';const w=await resampleTo8kWAV(await f.arrayBuffer());$('soundInfo').textContent='Uploading…';await sendWAVBytes(f.name,w);}
+  catch(e){$('soundInfo').textContent='Unable to decode audio file: '+e.message;}
+}
+async function recordFromCamera(){
+  const name=prompt('Name for recorded sound (e.g. cat_call):','cam_voice'); if(!name) return;
+  $('recCamBtn').disabled=true; $('soundInfo').textContent='Speak near the camera (4 seconds)…';
+  try{
+    const r=await fetch('/api/sound/record',{method:'POST',headers:{'Content-Type':'application/json',...H_CSRF},body:JSON.stringify({name,seconds:4})});
+    const j=await r.json().catch(()=>({ok:false,error:'error'}));
+    $('soundInfo').textContent=j.ok?('Sound "'+j.name+'" saved!'):('Error: '+(j.error||'failed'));
+    refresh();
+  }catch(e){$('soundInfo').textContent='Error: '+e.message;}
+  finally{$('recCamBtn').disabled=false;}
+}
+let mediaRec=null, micChunks=[];
+async function toggleBrowserMic(){
+  if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();return;}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true}); micChunks=[];
+    mediaRec=new MediaRecorder(st);
+    mediaRec.ondataavailable=e=>{if(e.data.size)micChunks.push(e.data);};
+    mediaRec.onstop=async()=>{
+      st.getTracks().forEach(t=>t.stop()); $('recMicBtn').textContent='Record from my mic';
+      const name=prompt('Recording name:','my_voice')||'my_voice';
+      $('soundInfo').textContent='Converting…';
+      await sendWAVBytes(name,await resampleTo8kWAV(await new Blob(micChunks).arrayBuffer()));
+    };
+    mediaRec.start(); $('recMicBtn').textContent='Stop (max 10s)';
+    $('soundInfo').textContent='Recording from microphone…';
+    setTimeout(()=>{if(mediaRec&&mediaRec.state==='recording')mediaRec.stop();},10000);
+  }catch(e){$('soundInfo').textContent='Microphone denied: '+e.message;}
+}
+async function deleteSelectedSound(){
+  const name=$('callSoundSel').value;
+  if(!customSounds.includes(name)) return;
+  if(!confirm('Delete custom sound "'+name+'"?')) return;
+  const r=await api('/api/sound/delete',{name});
+  $('soundInfo').textContent=r.ok?('"'+name+'" deleted.'):('Error: '+(r.error||'failed'));
+}
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia) $('recMicBtn').classList.remove('hidden');
+
+/* ---------- Live Polling (/api/status every 3s) ---------- */
+async function refresh(){
+  if(!authReady) return;
+  try{
+    const resp=await fetch('/api/status');
+    if(resp.status===401||resp.status===403){showAuthGate(resp.status===401);return;}
+    const s=await resp.json();
+    const online=!!s.mcu_connected;
+    $('hdrDot').classList.toggle('off',!online);
+    if(s.fw_version) currentFW=s.fw_version;
+    const verLabel=s.fw_version?(' · '+s.fw_version):'';
+    $('hdrSub').textContent=(online?'Online · Local':'MCU offline')+verLabel;
+    $('todayCount').textContent=String(s.today_throws||0);
+
+    // Hardware alerts & lens curtain
+    const lensClosed=!!s.lens_cover_closed;
+    foodCoverOpen=!!s.food_cover_open;
+    $('videoStage').classList.toggle('lens-closed',lensClosed);
+    $('liveBadgeText').textContent=s.is_night?'IR Night':'Live';
+
+    $('tileLens').classList.toggle('is-warn',lensClosed);
+    $('valLens').innerHTML=lensClosed?'<span class="dot warn"></span>Closed':'<span class="dot"></span>Open';
+    $('tileCover').classList.toggle('is-danger',foodCoverOpen);
+    $('valCover').innerHTML=foodCoverOpen?'<span class="dot danger"></span>Open':'<span class="dot"></span>Closed';
+
+    const espText=s.esphome_clients>0?('ESPHome ('+s.esphome_clients+')'):(s.mqtt_connected?'MQTT active':'ESPHome');
+    $('valHA').innerHTML='<span class="dot'+(s.esphome_clients>0||s.mqtt_connected?'':' info')+'"></span>'+espText;
+    $('valLight').innerHTML='<span class="dot info"></span>'+s.light_adc+' · '+(s.is_night?'Night':'Day');
+
+    if(foodCoverOpen){
+      $('alertBanner').classList.add('visible','danger');
+      $('alertText').textContent='Food lid open — close it to throw treats.';
+    }else if(lensClosed){
+      $('alertBanner').classList.add('visible');
+      $('alertBanner').classList.remove('danger');
+      $('alertText').textContent='Lens cover closed — slide the cover open to resume view.';
+    }else if(s.bark_detected){
+      $('alertBanner').classList.add('visible');
+      $('alertBanner').classList.remove('danger');
+      $('alertText').textContent='Bark detected! ('+(s.today_barks||0)+' today)';
+    }else{
+      $('alertBanner').classList.remove('visible','danger');
+    }
+    // Live multi-throw progress / cancel state
+    const wasActive=throwActiveNow;
+    throwActiveNow=!!s.throw_active;
+    if(throwActiveNow){
+      $('throwBtn').disabled=false;
+      $('throwBtn').classList.add('is-err');
+      const stTxt=s.last_throw_result?s.last_throw_result.replace(/^./,c=>c.toUpperCase()):'Throwing…';
+      $('throwLabel').textContent=stTxt+' · Tap to cancel';
+    }else if(wasActive){
+      $('throwBtn').classList.remove('is-err');
+      $('throwBtn').disabled=foodCoverOpen;
+      $('throwLabel').textContent=getThrowIdleText();
+      if(s.last_throw_result==='ok') showToast('Multi-throw complete!');
+    }else if(!throwLock){
+      $('throwBtn').disabled=foodCoverOpen;
+    }
+
+    // Streams
+    rtspMain=s.rtsp_main||''; rtspSub=s.rtsp_sub||'';
+    const hostMatch=rtspMain.match(/rtsp:\/\/(?:[^@]+@)?([^:/]+)/);
+    $('streamHost').textContent=hostMatch?hostMatch[1]:location.hostname;
+    $('rtspMainCode').textContent=rtspMain||'—';
+    $('rtspSubCode').textContent=rtspSub||'—';
+    $('rtspAuthChk').checked=!!s.rtsp_auth_enabled;
+    if(document.activeElement!==$('rtsp_user')) $('rtsp_user').value=s.rtsp_user||'p301';
+    if(document.activeElement!==$('rtsp_pass')) $('rtsp_pass').value=s.rtsp_pass||'';
+
+    // ESPHome Noise key
+    $('espNoiseChk').checked=!!s.esphome_noise_enabled;
+    espKeyVal=s.esphome_noise_psk||'';
+    $('espKeyCode').textContent=espKeyVal||'—';
+    $('espKeyBox').classList.toggle('hidden',!s.esphome_noise_enabled);
+
+    // PTZ Angle (always update live, including while holding Left/Right!)
+    ptzMovingNow=!!s.ptz_moving;
+    updateAngleUI(s.ptz_angle||0,ptzMovingNow||holding);
+
+    // Multi-treat random pan, delay & Bark detection UI sync
+    const off=s.random_pan_max_offset||45;
+    const dMin=s.throw_delay_min_sec||0;
+    const dMax=Math.max(dMin,s.throw_delay_max_sec||0);
+    const isRndDelay=dMax>dMin;
+    $('rndPanChk').checked=!!s.random_pan_enabled;
+    $('rndReturnChk').checked=s.random_pan_return!==false;
+    if(document.activeElement!==$('rndOffsetRange')){$('rndOffsetRange').value=String(off);syncRange($('rndOffsetRange'));}
+    $('rndOffsetVal').textContent='±'+off+'°';
+    if(document.activeElement!==$('delayMinRange') && document.activeElement!==$('delayMaxRange')){
+      if(!$('rndDelayChk').checked && isRndDelay) $('rndDelayChk').checked=true;
+      const showMax=$('rndDelayChk').checked;
+      $('delayMaxWrap').classList.toggle('hidden',!showMax);
+      $('delayMinLbl').textContent=showMax?'Min delay between throws':'Delay between throws';
+      $('delayMinRange').value=String(dMin);
+      $('delayMaxRange').value=String(dMax);
+      $('delayMinVal').textContent=dMin+'s';
+      $('delayMaxVal').textContent=dMax+'s';
+      syncRange($('delayMinRange'));
+      syncRange($('delayMaxRange'));
+    }
+    const parts=[];
+    if(s.random_pan_enabled) parts.push('Random ±'+off+'°'+(s.random_pan_return?' · Return':''));
+    if(dMax>0) parts.push(isRndDelay?('Delay '+dMin+'–'+dMax+'s'):('Delay '+dMin+'s'));
+    $('subThrow').textContent=parts.length?parts.join(' · '):'Direct (no delay)';
+
+    $('barkChk').checked=!!s.bark_enabled;
+    curBarkSens=s.bark_sensitivity||'medium';
+    const bIdx=Math.max(0,barkSensList.indexOf(curBarkSens));
+    $('barkSensSeg').style.setProperty('--idx',String(bIdx));
+    document.querySelectorAll('#barkSensSeg button').forEach((x,i)=>x.classList.toggle('active',i===bIdx));
+    $('kvBarkCount').textContent=String(s.today_barks||0);
+    $('kvBarksAbout').textContent=String(s.today_barks||0);
+    $('kvBarkState').textContent=!s.bark_enabled?'Disabled':(s.bark_detected?'Bark detected!':'Listening');
+    $('kvBarkState').className='kv-v '+(!s.bark_enabled?'':(s.bark_detected?'warn':'ok'));
+    $('subBark').textContent=s.bark_enabled?((s.bark_detected?'Bark detected! · ':'Active · ')+curBarkSens+' · '+(s.today_barks||0)+' today'):'Off';
+
+    // Night & LED
+    if(s.night_mode && nightModes.includes(s.night_mode)){
+      curNightMode=s.night_mode;
+      const idx=nightModes.indexOf(curNightMode);
+      $('nightSeg').style.setProperty('--idx',String(idx));
+      document.querySelectorAll('#nightSeg button').forEach((b,i)=>b.classList.toggle('active',i===idx));
+      $('nightLabel').textContent=nightLabels[curNightMode]||'Auto';
+      $('btnNight').classList.toggle('active',curNightMode==='night');
+    }
+    $('subNight').textContent='ADC '+s.light_adc+' · '+(s.is_night?'Night':'Day');
+    $('ledToggle').checked=!!s.status_led;
+    $('ledSub').textContent=s.status_led?'On (front panel)':'Off (stealth mode)';
+
+    // Settings subtitles & sheets
+    $('subWifi').textContent=s.wifi_ssid||'Not configured';
+    if(s.wifi_ssid && document.activeElement!==$('wifi_ssid')) $('wifi_ssid').value=s.wifi_ssid;
+    $('subMqtt').textContent=(s.esphome_clients>0?'ESPHome ('+s.esphome_clients+')':'ESPHome :6053')+(s.esphome_noise_enabled?' 🔒':'')+' · MQTT '+(s.mqtt_connected?'connected':'off');
+    $('subSsh').textContent=(s.ssh_running?'Dropbear :22 active':'SSH inactive')+(s.telnet_running?' · Telnet active':' · Telnet off');
+    $('kvSsh').textContent=s.ssh_running?'Active':'Inactive';
+    $('kvSsh').className='kv-v '+(s.ssh_running?'ok':'warn');
+    $('kvTelnet').textContent=s.telnet_running?'Active (disable recommended)':'Disabled';
+    $('kvTelnet').className='kv-v '+(s.telnet_running?'warn':'ok');
+    $('disableTelnetBtn').classList.toggle('hidden',!(s.ssh_running&&s.telnet_running));
+
+    $('subAudio').textContent=(s.call_sound||'treat_chime.wav')+(s.throw_sound_enabled?' · Pre-throw sound':'');
+    $('throwSoundChk').checked=!!s.throw_sound_enabled;
+    customSounds=s.custom_sounds||[];
+    if(s.available_sounds&&s.available_sounds.length){
+      const curOpts=Array.from($('callSoundSel').options).map(o=>o.value).join(',');
+      if(curOpts!==s.available_sounds.join(',')){
+        const sel=$('callSoundSel');
+        sel.replaceChildren();
+        for(const x of s.available_sounds){
+          const opt=document.createElement('option');
+          opt.value=x;
+          opt.textContent=x+(customSounds.includes(x)?' ★':'');
+          sel.appendChild(opt);
+        }
+      }
+      if(document.activeElement!==$('callSoundSel')) $('callSoundSel').value=s.call_sound||s.available_sounds[0];
+    }
+    updateDeleteBtn();
+
+    const flashTxt=s.conf_free_kb>=0?(s.mtd_free_kb+' KB mtd4 · '+s.conf_free_kb+' KB conf'):'—';
+    $('subOta').textContent=(s.fw_version?s.fw_version+' · ':'')+(s.mtd_free_kb>=0?(s.mtd_free_kb+' KB free'):'p301d.zip');
+    $('kvOtaVer').textContent=s.fw_version||'local';
+    $('kvOtaSpace').textContent=flashTxt;
+    if(!$('ghRepo').value) $('ghRepo').value=s.github_repo||localStorage.getItem('open_p301201_repo')||'';
+
+    $('subAbout').textContent='Open-P301201'+(s.fw_version?' · '+s.fw_version:'')+' · MCU '+(s.mcu_version||'—');
+    $('kvFw').textContent=s.fw_version||'local';
+    $('kvMcu').textContent=(s.mcu_version||'—')+(online?' · Connected':' · Offline');
+    $('kvMcu').className='kv-v mono '+(online?'ok':'err');
+    $('kvEsp').textContent=s.esphome_clients>0?('Connected ('+s.esphome_clients+')'):'Ready (:6053)';
+    $('kvMqtt').textContent=s.mqtt_connected?'Connected':'Disconnected';
+    $('kvLens').textContent=lensClosed?'Closed':'Open';
+    $('kvLens').className='kv-v '+(lensClosed?'warn':'ok');
+    $('kvCover').textContent=foodCoverOpen?'Open':'Closed';
+    $('kvCover').className='kv-v '+(foodCoverOpen?'err':'ok');
+    $('kvLight').textContent=s.light_adc+' ADC ('+(s.is_night?'Night':'Day')+')';
+    $('kvThrows').textContent=String(s.today_throws||0);
+    $('kvAngle').textContent=Math.round(s.ptz_angle||0)+'° (0°–270°)';
+    $('kvFlash').textContent=flashTxt;
+  }catch(e){
+    $('hdrDot').classList.add('off');
+    $('hdrSub').textContent='Offline';
+  }
+}
+
+checkAuthBoot();
+</script>
+</body>
+</html>

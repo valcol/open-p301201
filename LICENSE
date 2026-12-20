@@ -1,0 +1,30 @@
+MIT License
+
+Copyright (c) 2026 Open-P301201 Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Third-Party Components (no proprietary blobs are redistributed in this repository):
+- prudynt-t (https://github.com/gtxaspec/prudynt-t/commit/d33928a): GNU General Public License v3.0
+  Full license text: LICENSES/GPL-3.0.txt
+- Dropbear SSH 2024.86 (https://matt.ucc.asn.au/dropbear/dropbear.html): MIT License
+  Full license text: LICENSES/DROPBEAR-MIT.txt
+- Proprietary kernel modules, ISP IQ profiles, and stock audio prompts remain on the
+  user's own device (mtd3) and are never included in this repository.

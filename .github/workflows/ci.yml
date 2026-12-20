@@ -1,0 +1,165 @@
+name: Build, Test & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Compute version string
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Go unit tests
+        run: go test -count=1 -v ./...
+
+      - name: Cross-compile p301d and p301-cli (MIPS32r1 LE softfloat)
+        env:
+          GOOS: linux
+          GOARCH: mipsle
+          GOMIPS: softfloat
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p build
+          LDFLAGS="-s -w -X main.fwVersion=${{ steps.ver.outputs.version }} -X main.githubRepo=${{ github.repository }}"
+          go build -ldflags="$LDFLAGS" -o build/p301d ./cmd/p301d
+          go build -ldflags="-s -w" -o build/p301-cli ./cmd/p301-cli
+          python3 -c "import zipfile; z=zipfile.ZipFile('build/p301d.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9); z.write('build/p301d','p301d'); z.close()"
+          ls -lh build/
+
+      - name: Cache Dropbear toolchain & build
+        uses: actions/cache@v4
+        with:
+          path: ~/t31-dropbear-build
+          key: dropbear-2024.86-mips32-muslsf-v1
+
+      - name: Build static Dropbear SSH (MIPS32r1 LE softfloat)
+        run: bash scripts/build_dropbear.sh build
+
+      - name: Patch prudynt & assemble ota.bin (QR installer package)
+        run: |
+          python3 scripts/build_ota.py build/ota.bin
+          cp scripts/install_qr.py build/install_qr.py
+          (cd build && sha256sum ota.bin p301d.zip dropbear.zip p301-cli install_qr.py > SHA256SUMS.txt)
+          cat build/SHA256SUMS.txt
+
+      - name: Prepare GitHub Pages OTA manifest (latest.json + p301d.zip)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          FW_VER: ${{ steps.ver.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p pages
+          cp build/p301d.zip pages/p301d.zip
+          python3 - <<'PY'
+          import hashlib, json, os
+          ver = os.environ["FW_VER"]
+          repo = os.environ["GH_REPO"]
+          owner, name = repo.split("/", 1)
+          sha = hashlib.sha256(open("build/p301d.zip", "rb").read()).hexdigest()
+          manifest = {
+              "version": ver,
+              "zip_url": f"https://{owner.lower()}.github.io/{name}/p301d.zip",
+              "release_url": f"https://github.com/{repo}/releases/tag/{ver}",
+              "sha256": sha,
+          }
+          with open("pages/latest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-p301201-mips32-binaries
+          path: |
+            build/ota.bin
+            build/p301d.zip
+            build/p301-cli
+            build/dropbear.zip
+            build/install_qr.py
+            build/SHA256SUMS.txt
+            LICENSES/
+            pages/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: open-p301201-mips32-binaries
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ### Quick Install (Screwdriver-Free QR Code)
+            1. Download **`ota.bin`** and **`install_qr.py`** from the assets below into the same folder.
+            2. Run `python3 install_qr.py` and show the QR code to your camera in pairing mode.
+
+            ### Updating an Existing Installation
+            Open `http://<camera-ip>:8080/` → **Settings → Updates (OTA)** and click **Check** (or upload `p301d.zip` manually).
+
+            ---
+            *Third-party licensing notice: `ota.bin` bundles `prudynt-t` (GPLv3, corresponding source at https://github.com/gtxaspec/prudynt-t/commit/d33928a, reproducibly patched via `scripts/patch_prudynt.py`) and static Dropbear SSH 2024.86 (MIT). Full third-party license texts (`GPL-3.0.txt`, `DROPBEAR-MIT.txt`) are attached below. Zero proprietary vendor blobs are included.*
+          files: |
+            build/ota.bin
+            build/p301d.zip
+            build/dropbear.zip
+            build/p301-cli
+            build/install_qr.py
+            build/SHA256SUMS.txt
+            LICENSES/GPL-3.0.txt
+            LICENSES/DROPBEAR-MIT.txt
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+
+  deploy-pages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-22.04
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy OTA manifest to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
