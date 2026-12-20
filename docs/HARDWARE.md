@@ -7,8 +7,8 @@
 | OEM / Model | Shenzhen Aoni `P301201` (`product_id=450010100`, white-label treat-tossing pet camera) |
 | Main SoC | Ingenic **T31N** (MIPS32r1 Little-Endian, soft-float, 64 MiB DRAM: `47M` OS + `17M` RMEM) |
 | SPI NOR Flash | 16 MiB (`XM25QH128D`, JEDEC `20 40 18`) |
-| Image Sensor | GalaxyCore **GC2053** (`1920×1080`, I2C0 `0x37`, reset `PA18`) |
-| Wi-Fi Module | Realtek **RTL8733BU** USB (`8733bu.ko`, power enable `PB30`) |
+| Image Sensor | GalaxyCore **GC2053** (`1920×1080` / 2 MP native max — often marketed as "3K" on retail listings; I2C0 `0x37`, reset `PA18`) |
+| Wi-Fi Module | Realtek **RTL8733BU** USB (`8733bu.ko`, dual-band 2.4 & 5 GHz 802.11a/b/g/n 1×1 20 MHz, power enable `PB30`) |
 | Companion MCU | Telink **`E95KJ62-MAIN`** on `/dev/ttyS0` (115200 8N1 raw, handles PTZ pan 0–270°, treat thrower, food cover sensor, BLE-Mesh) |
 | Audio Codec | Ingenic T31 internal codec (`audio.ko` V20, `/dev/dsp`, speaker amp `PB31`) |
 | microSD Slot | **None** (not populated on PCB) |

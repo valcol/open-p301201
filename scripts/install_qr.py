@@ -379,7 +379,7 @@ def main():
     ap.add_argument("--ota", default=find_default_ota(), help="Path to ota.bin (auto-detects ./ota.bin or build/ota.bin)")
     ap.add_argument("--ip", default=None, help="PC LAN IPv4 address reachable by the camera")
     ap.add_argument("--port", type=int, default=8000, help="Local HTTP port (default: 8000)")
-    ap.add_argument("--ssid", default=None, help="2.4 GHz Wi-Fi SSID (no spaces)")
+    ap.add_argument("--ssid", default=None, help="Wi-Fi SSID (2.4 / 5 GHz, no spaces)")
     ap.add_argument("--pass", dest="psk", default=None, help="Wi-Fi password (no spaces)")
     ap.add_argument("--no-browser", action="store_true", help="Do not auto-open browser QR page")
     args = ap.parse_args()
@@ -397,7 +397,7 @@ def main():
     print(f"LAN IP  : {lan_ip}:{args.port}")
     print()
 
-    ssid = args.ssid or input("2.4 GHz Wi-Fi SSID (no spaces): ").strip()
+    ssid = args.ssid or input("Wi-Fi SSID (2.4 / 5 GHz, no spaces): ").strip()
     psk = args.psk if args.psk is not None else getpass.getpass("Wi-Fi password (no spaces): ").strip()
 
     bad_chars = set("\"'`$\\;&|<>")

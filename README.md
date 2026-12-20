@@ -57,7 +57,7 @@ It installs alongside the factory firmware without overwriting it, so you can sw
 The stock camera accepts a local update via QR code, so you don't need to open the case or compile anything:
 
 1. Download `ota.bin` and `install_qr.py` from the latest **GitHub Release** into the same folder.
-2. Run the script on a computer connected to the same 2.4 GHz Wi-Fi network (standard Python 3, no extra packages needed; allow incoming port `8000` in your firewall):
+2. Run the script on a computer connected to the same Wi-Fi network (2.4 GHz or 5 GHz; standard Python 3, no extra packages needed; allow incoming port `8000` in your firewall):
    ```bash
    python3 install_qr.py
    ```
