@@ -1,10 +1,8 @@
 name: Build, Test & Release
 
+# Manual only for now: run from the Actions tab (or `gh workflow run ci.yml --ref <ref>`).
+# Pick a v* tag as the ref to publish a GitHub Release + Pages OTA manifest.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
