@@ -66,7 +66,7 @@ log "payload.zip MD5 verified (${ACTUAL_MD5})"
 mkdir -p /tmp/payload
 unzip -o /tmp/payload.zip -d /tmp/payload >/dev/null || fail "unzip payload.zip failed"
 
-for f in boot.sh prudynt.cfg prudynt p301d.zip dropbear.zip; do
+for f in boot.sh prudynt.cfg prudynt.zip p301d.zip dropbear.zip; do
     [ -s "/tmp/payload/$f" ] || fail "Missing or empty payload file: $f"
 done
 log "All 5 open-source payload files verified in /tmp/payload"
@@ -107,12 +107,12 @@ log "Mounted /dev/mtdblock4 on /tmp/mtd4"
 # 6. Ensure clean target directory on mtd4
 rm -rf /tmp/mtd4/* /tmp/mtd4/.[!.]* 2>/dev/null || true
 
-# 7. Copy proprietary vendor drivers & stock prompts locally from user's own mtd3 (/mnt/mtd)
-mkdir -p /tmp/mtd4/modules /tmp/mtd4/lib /tmp/mtd4/snd
-cp -a /mnt/mtd/modules/* /tmp/mtd4/modules/ || fail "Failed copying modules from mtd3"
-cp -a /mnt/mtd/gpiotool /tmp/mtd4/gpiotool || fail "Failed copying gpiotool from mtd3"
-[ -d /mnt/mtd/snd ] && cp -a /mnt/mtd/snd/* /tmp/mtd4/snd/ 2>/dev/null
-[ -f /mnt/mtd/webrtc_profile.ini ] && cp -a /mnt/mtd/webrtc_profile.ini /tmp/mtd4/ 2>/dev/null
+# 7. Symlink immutable stock drivers, tools & prompts from read-only mtd3 (/tmp/stock)
+# Keeping vendor binaries on read-only SquashFS prevents JFFS2 corruption and frees ~1.6 MiB on mtd4.
+ln -s /tmp/stock/modules /tmp/mtd4/modules || fail "Failed linking modules -> /tmp/stock/modules"
+ln -s /tmp/stock/gpiotool /tmp/mtd4/gpiotool || fail "Failed linking gpiotool -> /tmp/stock/gpiotool"
+ln -s /tmp/stock/snd /tmp/mtd4/snd || fail "Failed linking snd -> /tmp/stock/snd"
+[ -f /mnt/mtd/webrtc_profile.ini ] && ln -s /tmp/stock/webrtc_profile.ini /tmp/mtd4/webrtc_profile.ini 2>/dev/null
 
 # 8. Install open-source stack into mtd4
 cp /tmp/payload/boot.sh /tmp/mtd4/boot.sh || fail "Failed writing boot.sh"
@@ -120,11 +120,14 @@ cp /tmp/payload/prudynt.cfg /tmp/mtd4/prudynt.cfg || fail "Failed writing prudyn
 cp /tmp/payload/prudynt.zip /tmp/mtd4/prudynt.zip || fail "Failed writing prudynt.zip"
 cp /tmp/payload/p301d.zip /tmp/mtd4/p301d.zip || fail "Failed writing p301d.zip"
 cp /tmp/payload/dropbear.zip /tmp/mtd4/dropbear.zip || fail "Failed writing dropbear.zip"
-chmod +x /tmp/mtd4/boot.sh /tmp/mtd4/gpiotool
+chmod +x /tmp/mtd4/boot.sh
 
 # 9. Final integrity check on mtd4 before switching active slot
-for req in boot.sh prudynt.cfg prudynt.zip p301d.zip dropbear.zip gpiotool modules/tx-isp-t31.ko modules/sensor_gc2053_t31.ko; do
+for req in boot.sh prudynt.cfg prudynt.zip p301d.zip dropbear.zip; do
     [ -s "/tmp/mtd4/$req" ] || fail "Post-copy verification failed: /tmp/mtd4/$req missing"
+done
+for lnk in modules gpiotool snd; do
+    [ -L "/tmp/mtd4/$lnk" ] || fail "Post-copy verification failed: /tmp/mtd4/$lnk symlink missing"
 done
 
 sync

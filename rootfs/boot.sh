@@ -1,6 +1,6 @@
 #!/bin/sh
-export PATH=/mnt/net_tool:/mnt/mtd:/tmp/dropbear:$PATH
-export LD_LIBRARY_PATH=/mnt/net_tool/lib:/mnt/mtd/lib:/lib
+export PATH=/mnt/net_tool:/tmp/stock:/mnt/mtd:/tmp/dropbear:$PATH
+export LD_LIBRARY_PATH=/mnt/net_tool/lib:/tmp/stock/lib:/mnt/mtd/lib:/lib
 
 # 0. Set sane fallback clock so prudynt starts immediately even offline
 date -s "2026-01-01 00:00:00" 2>/dev/null
@@ -13,6 +13,14 @@ if [ -d /mnt/conf/root ]; then
     mount --bind /mnt/conf/root /root 2>/dev/null
 fi
 
+# 0c. Mount untouched stock SquashFS (mtd3) read-only so kernel drivers never live on writable JFFS2
+mkdir -p /tmp/stock
+if mount -t squashfs -o ro /dev/mtdblock3 /tmp/stock 2>/dev/null; then
+    STOCK_DIR=/tmp/stock
+else
+    STOCK_DIR=/mnt/mtd
+fi
+
 # 1. Connect Wi-Fi using saved wpa_supplicant.conf
 if [ -f /mnt/conf/wpa_supplicant.conf ]; then
     killall wpa_supplicant udhcpc 2>/dev/null
@@ -22,18 +30,7 @@ if [ -f /mnt/conf/wpa_supplicant.conf ]; then
     udhcpc -b -i wlan0 -x hostname:open-p301201 -x lease:300 -s /mnt/net_tool/udhcpc/default.script &
 fi
 
-# 2. Load T31 media kernel modules (factory RMEM + pre-dequeue tuning for 25fps 1080p + 360p)
-insmod /mnt/mtd/modules/sinfo.ko pwdn_gpio=-1
-echo 1 > /proc/jz/sinfo/info
-insmod /mnt/mtd/modules/tx-isp-t31.ko isp_clk=125000000 isp_ch0_pre_dequeue_time=14 isp_ch0_pre_dequeue_interrupt_process=0 isp_ch0_pre_dequeue_valid_lines=540 isp_memopt=1
-insmod /mnt/mtd/modules/audio.ko spk_gpio=63 spk_level=1
-insmod /mnt/mtd/modules/avpu.ko
-insmod /mnt/mtd/modules/sensor_gc2053_t31.ko
-
-# 3. Configure physical magnetic lens cover switch (PB21 / gpio53) as input with pull-up
-/mnt/mtd/gpiotool B 21 up input
-
-# 4. Wait up to 20s for wlan0 to acquire IPv4 (BusyBox ifconfig compatible)
+# 2. Wait up to 20s for wlan0 to acquire IPv4 (BusyBox ifconfig compatible)
 i=0
 while [ $i -lt 20 ]; do
     IP=$(ifconfig wlan0 2>/dev/null | awk '/inet addr:/{print $2}')
@@ -42,13 +39,13 @@ while [ $i -lt 20 ]; do
     i=$((i + 1))
 done
 
-# 5. Add multicast route for mDNS (_esphomelib._tcp) & optional NTP sync (disable via /mnt/conf/no_ntp)
+# 3. Add multicast route for mDNS (_esphomelib._tcp) & optional NTP sync (disable via /mnt/conf/no_ntp)
 route add -net 224.0.0.0 netmask 240.0.0.0 dev wlan0 2>/dev/null
 if [ ! -f /mnt/conf/no_ntp ]; then
     (ntpd -n -q -p pool.ntp.org 2>/dev/null) &
 fi
 
-# 6. Start Dropbear SSH (:22) with atomic persistent Ed25519 host key
+# 4. Start Dropbear SSH (:22) BEFORE media modules so SSH stays reachable even if a driver fails
 if [ -f /mnt/mtd/dropbear.zip ]; then
     mkdir -p /tmp/dropbear /mnt/conf/dropbear
     unzip -o /mnt/mtd/dropbear.zip -d /tmp/dropbear >/dev/null
@@ -63,6 +60,17 @@ if [ -f /mnt/mtd/dropbear.zip ]; then
     fi
     /tmp/dropbear/dropbear -r /mnt/conf/dropbear/dropbear_ed25519_host_key -p 22
 fi
+
+# 5. Load T31 media kernel modules directly from read-only SquashFS (mtd3 -> /tmp/stock)
+insmod ${STOCK_DIR}/modules/sinfo.ko pwdn_gpio=-1
+echo 1 > /proc/jz/sinfo/info
+insmod ${STOCK_DIR}/modules/tx-isp-t31.ko isp_clk=125000000 isp_ch0_pre_dequeue_time=14 isp_ch0_pre_dequeue_interrupt_process=0 isp_ch0_pre_dequeue_valid_lines=540 isp_memopt=1
+insmod ${STOCK_DIR}/modules/audio.ko spk_gpio=63 spk_level=1
+insmod ${STOCK_DIR}/modules/avpu.ko
+insmod ${STOCK_DIR}/modules/sensor_gc2053_t31.ko
+
+# 6. Configure physical magnetic lens cover switch (PB21 / gpio53) as input with pull-up
+${STOCK_DIR}/gpiotool B 21 up input
 
 # 7. Start prudynt (local RTSP 1080p + 360p H.264 + 2-way PCMU audio + 10fps JPEG)
 ulimit -s 1024

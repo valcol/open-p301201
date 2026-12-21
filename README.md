@@ -150,8 +150,8 @@ Keep the camera on a trusted local network (or IoT VLAN) and never expose it to 
 
 1. Get a root shell via UART (`/dev/ttyS1`, `115200 8N1`, see [docs/HARDWARE.md](docs/HARDWARE.md)) or by patching an SPI backup of `mtd5`.
 2. Save your working `wpa_supplicant.conf` to `/mnt/conf/wpa_supplicant.conf`.
-3. Format `/dev/mtd4` (`flash_eraseall -j /dev/mtd4`), mount `/dev/mtdblock4` (JFFS2), and copy `modules/`, `snd/`, `gpiotool`, and `webrtc_profile.ini` from `mtd3` (`/mnt/mtd/`).
-4. Copy `rootfs/boot.sh`, `rootfs/prudynt.cfg`, `build/prudynt.zip`, `build/p301d.zip`, and `build/dropbear.zip` into `mtd4`, then run `chmod +x boot.sh gpiotool`.
+3. Format `/dev/mtd4` (`flash_eraseall -j /dev/mtd4`), mount `/dev/mtdblock4` (JFFS2), and create symlinks to the read-only `mtd3` mount (`/tmp/stock`): `ln -s /tmp/stock/modules modules`, `ln -s /tmp/stock/snd snd`, `ln -s /tmp/stock/gpiotool gpiotool`, and `ln -s /tmp/stock/webrtc_profile.ini webrtc_profile.ini`.
+4. Copy `rootfs/boot.sh`, `rootfs/prudynt.cfg`, `build/prudynt.zip`, `build/p301d.zip`, and `build/dropbear.zip` into `mtd4`, then run `chmod +x boot.sh`.
 5. Switch the active slot to `mtd4` and reboot:
    ```sh
    echo /dev/mtdblock4 > /mnt/conf/appfs_partition_name.conf
@@ -163,7 +163,7 @@ Keep the camera on a trusted local network (or IoT VLAN) and never expose it to 
 
 ## License and no-blobs policy
 
-This repository contains no proprietary vendor binaries. Your camera's original drivers, tuning files, and factory sounds stay on the device and are copied locally during installation.
+This repository contains no proprietary vendor binaries. Your camera's original drivers, tuning files, and factory sounds stay untouched on read-only `mtd3` (mounted at `/tmp/stock` on boot).
 
 - **open-p301201:** MIT License (pure Go; only `golang.org/x/crypto` for ChaCha20-Poly1305 and PBKDF2).
 - **prudynt-t** (video & audio streaming): GPLv3, from [gtxaspec/prudynt-t](https://github.com/gtxaspec/prudynt-t), patched for compatibility with this camera's SDK.
