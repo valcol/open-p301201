@@ -1450,11 +1450,62 @@ func writePrudyntRTSPConfig(enabled bool, user, pass string, restartPrudynt bool
 		hw.SetRTSPCredentials("", "")
 	}
 	if restartPrudynt {
-		cmd := exec.Command("/bin/sh", "-c", "killall prudynt 2>/dev/null; sleep 1; ulimit -s 1024; if [ -x /tmp/prudynt ]; then /tmp/prudynt >/tmp/prudynt.log 2>&1 & elif [ -x /mnt/mtd/prudynt ]; then /mnt/mtd/prudynt >/tmp/prudynt.log 2>&1 & fi")
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-		_ = cmd.Start()
+		restartPrudyntProc()
 	}
 	return nil
+}
+
+var (
+	prudyntMu          sync.Mutex
+	lastPrudyntRestart time.Time
+)
+
+func restartPrudyntProc() {
+	prudyntMu.Lock()
+	lastPrudyntRestart = time.Now()
+	prudyntMu.Unlock()
+	cmd := exec.Command("/bin/sh", "-c", "rm -f /tmp/snapshot.jpg /tmp/snapshot.tmp; killall prudynt 2>/dev/null; sleep 1; ulimit -s 1024; if [ -x /tmp/prudynt ]; then /tmp/prudynt >/tmp/prudynt.log 2>&1 & elif [ -x /mnt/mtd/prudynt ]; then /mnt/mtd/prudynt >/tmp/prudynt.log 2>&1 & fi")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	_ = cmd.Start()
+}
+
+// startPrudyntWatchdog monitors /tmp/snapshot.jpg using a monotonic ticker (immune to NTP jumps)
+// and restarts prudynt if JPEGWorker deadlocks at boot or stops updating snapshots for 30s.
+func startPrudyntWatchdog() {
+	time.Sleep(12 * time.Second)
+	ticker := time.NewTicker(10 * time.Second)
+	defer ticker.Stop()
+
+	var lastMod time.Time
+	hasSeen := false
+	staleTicks := 0
+
+	for range ticker.C {
+		prudyntMu.Lock()
+		sinceRestart := time.Since(lastPrudyntRestart)
+		hasRestarted := !lastPrudyntRestart.IsZero()
+		prudyntMu.Unlock()
+		if hasRestarted && sinceRestart < 45*time.Second {
+			staleTicks = 0
+			continue
+		}
+
+		st, err := os.Stat("/tmp/snapshot.jpg")
+		if err == nil && st.Size() > 512 && (!hasSeen || !st.ModTime().Equal(lastMod)) {
+			hasSeen = true
+			lastMod = st.ModTime()
+			staleTicks = 0
+			continue
+		}
+
+		staleTicks++
+		if staleTicks >= 3 {
+			log.Printf("[watchdog] /tmp/snapshot.jpg missing or stale for 30s — restarting prudynt")
+			staleTicks = 0
+			hasSeen = false
+			restartPrudyntProc()
+		}
+	}
 }
 
 func (a *App) applyESPHomeNoiseLocked() {
@@ -1733,6 +1784,9 @@ func main() {
 			time.Sleep(100 * time.Millisecond)
 		}
 	}()
+
+	// Watchdog: auto-recover prudynt if JPEGWorker deadlocks at boot or stops updating /tmp/snapshot.jpg
+	go startPrudyntWatchdog()
 
 	handlers := web.Handlers{
 		Auth:      app.auth,
